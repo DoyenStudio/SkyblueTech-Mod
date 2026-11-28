@@ -168,6 +168,7 @@ class ItemContainer(BaseMachine):
         Returns:
             Item (optional): 如有剩余物品则返回物品实例
         """
+        self.handler.FlushSlowTicks()
         for slot_pos in self.item_input_slots:
             orig_item = self.GetSlotItem(slot_pos, get_user_data=True)
             if orig_item is None:

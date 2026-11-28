@@ -59,17 +59,21 @@ class IndustrialFan(BaseMachine):
         back_face = OPPOSITE_FACING[FACING_EN2NUM[self.facing]]
         self.energy_io_mode = tuple(0 if face == back_face else 2 for face in range(6))
         self._anim_speed = self.bdata[K_ANIM_SPEED]
+        self._wind_range = None
         strength = CF.CreateRedStone(LEVEL_ID).GetStrength(self.xyz, self.dim)
         if strength is None:
             strength = self.bdata[K_REDSTONE_STRENGTH] or 0
         self._set_strength(strength)
         self._set_anim_speed(0)
         self.handler.SubscribeOnTicking(self._industrial_fan_on_ticking)
+        self.handler.SubscribeOnSlowTicking(self._invalidate_wind_range)
+        self.handler.SubscribeOnInvalidateCaches(self._invalidate_wind_range)
         self.handler.SubscribeOnBlockRedstoneStrengthChanged(
             self._industrial_fan_on_redstone_changed
         )
 
     def _set_strength(self, strength):
+        self._invalidate_wind_range()
         self.redstone_strength = max(0, min(MAX_REDSTONE_STRENGTH, int(strength)))
         if self.bdata[K_REDSTONE_STRENGTH] != self.redstone_strength:
             self.bdata[K_REDSTONE_STRENGTH] = self.redstone_strength
@@ -99,7 +103,9 @@ class IndustrialFan(BaseMachine):
     def _wind_bounds(self, strength):
         lower = list(self.xyz)
         upper = [value + 1 for value in self.xyz]
-        wind_range = self._unblocked_wind_range(get_wind_range(strength))
+        if self._wind_range is None:
+            self._wind_range = self._unblocked_wind_range(get_wind_range(strength))
+        wind_range = self._wind_range
         if self.direction[self.axis] > 0:
             lower[self.axis] += 1
             upper[self.axis] += wind_range
@@ -107,6 +113,9 @@ class IndustrialFan(BaseMachine):
             lower[self.axis] -= wind_range
             upper[self.axis] -= 1
         return lower, upper
+
+    def _invalidate_wind_range(self, elapsed_ticks=1):
+        self._wind_range = None
 
     def _unblocked_wind_range(self, wind_range):
         block_info = CF.CreateBlockInfo(LEVEL_ID)

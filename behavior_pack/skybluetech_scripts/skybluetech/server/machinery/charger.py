@@ -67,6 +67,7 @@ class Charger(Processor, OperationListener):
         self.charging = False
         self.RefreshMode()
         self.handler.UnsubscribeOnTicking(self._processor_on_ticking)
+        self.handler.UnsubscribeOnSlowTicking(self._processor_on_ticking)
         self.handler.UnsubscribeOnSlotUpdate(self._processor_on_slot_update)
         self.handler.SubscribeOnUnload(self._charger_on_unload)
         self.handler.SubscribeOnTicking(self._charger_on_ticking)

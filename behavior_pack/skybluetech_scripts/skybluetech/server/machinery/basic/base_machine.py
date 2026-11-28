@@ -154,6 +154,7 @@ class BaseMachine(object):
         Returns:
             int: 实际取出的能量
         """
+        self.handler.FlushSlowTicks()
         store_rf = self.store_rf
         if rf <= store_rf:
             self.store_rf -= rf
@@ -175,6 +176,8 @@ class BaseMachine(object):
     def SetDeactiveFlag(self, flag, flush=True):
         # type: (int, bool) -> None
         "设置停机标志; flush 控制是否立即刷新机器工作外观。"
+        if not self.HasDeactiveFlag(flag):
+            self.handler.FlushSlowTicks()
         self.deactive_flags |= flag
         self.handler.CallOnSetDeactiveFlagHandlers(flag, flush)
         self.handler.CallOnDeactiveFlagsChangedHandlers(flush)
@@ -184,6 +187,7 @@ class BaseMachine(object):
         "取消停机标志; flush 控制是否立即刷新机器工作外观。"
         if not self.HasDeactiveFlag(flag):
             return
+        self.handler.FlushSlowTicks()
         self.deactive_flags &= ~flag
         self.handler.CallOnUnsetDeactiveFlagHandlers(flag, flush)
         self.handler.CallOnDeactiveFlagsChangedHandlers(flush)

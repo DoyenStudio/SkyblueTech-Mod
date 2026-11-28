@@ -26,13 +26,14 @@ from skybluetech_scripts.tooldelta.events.server import (
 from skybluetech_scripts.tooldelta.events.server.world import (
     ChunkAcquireDiscardedServerEvent,
     ChunkLoadedServerEvent,
+    OnSimTickServerEvent,
 )
 
 from ..basic.base_clicker import BaseClicker
 from ..basic.gui_ctrl import GUIControl
 from ..basic.item_container import ItemContainer
 from ..basic.multi_fluid_container import MultiFluidContainer
-from ..core import pool
+from ..core import pool, slow_ticking
 from ..core.registry import TryGetMachineCls
 
 
@@ -59,6 +60,12 @@ def on_ticking(event):
     m = pool.GetLoadedMachine(event.dimension, event.posX, event.posY, event.posZ)
     if m:
         m.handler.CallOnTickingHandlers()
+
+
+# 先结算已经过的模拟刻，再让同周期的管网搬运物品、流体和能量。
+@OnSimTickServerEvent.Listen(priority=1)
+def on_sim_tick(_):
+    slow_ticking.on_sim_tick()
 
 
 @BlockRandomTickServerEvent.Listen()
@@ -251,6 +258,9 @@ def on_chunk_discarded(event):
         x = block_entity_posdata["posX"]
         y = block_entity_posdata["posY"]
         z = block_entity_posdata["posZ"]
+        m = pool.GetLoadedMachine(event.dimension, x, y, z)
+        if m is not None:
+            slow_ticking.flush_safely(m.handler)
         m = pool.PopMachineStrict(event.dimension, x, y, z)
         if m is not None:
             m.handler.CallOnUnloadHandlers()

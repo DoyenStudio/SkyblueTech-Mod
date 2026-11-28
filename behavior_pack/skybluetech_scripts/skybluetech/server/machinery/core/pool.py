@@ -8,6 +8,7 @@ from skybluetech_scripts.skybluetech.common.define.facing import (
 from skybluetech_scripts.tooldelta.utils.timer import ExecLater
 
 from .registry import TryGetMachineCls
+from . import slow_ticking
 
 # TYPE_CHECKING
 if 0 > 1:
@@ -113,7 +114,9 @@ def PopMachine(dimension, x, y, z, machine_cls):
     if k in cached_machines:
         from ... import transferlib
         transferlib.invalidate()
-        return cached_machines.pop(k)
+        machine = cached_machines.pop(k)
+        slow_ticking.discard(machine.handler)
+        return machine
     else:
         bdata = CF.CreateBlockEntityData(LEVEL_ID).GetBlockEntityData(dimension, (x, y, z))
         if bdata is None:
@@ -125,6 +128,7 @@ def PopMachineStrict(dimension, x, y, z):
     # type: (int, int, int, int) -> BaseMachine | None
     machine = cached_machines.pop((dimension, x, y, z), None)
     if machine is not None:
+        slow_ticking.discard(machine.handler)
         from ... import transferlib
         transferlib.invalidate()
     return machine
@@ -138,6 +142,9 @@ def LoadMachine(dimension, x, y, z, machine_cls):
         raise RuntimeError(
             "BlockEntityData load failed in %d ~ %d %d %d" % (dimension, x, y, z)
         )
+    old = GetLoadedMachine(dimension, x, y, z)
+    if old is not None:
+        slow_ticking.discard(old.handler)
     machine = machine_cls(dimension, x, y, z, bdata)
     cached_machines[(dimension, x, y, z)] = machine
     from ... import transferlib

@@ -1,5 +1,6 @@
 # coding=utf-8
 from skybluetech_scripts.skybluetech.common.define import flags
+from skybluetech_scripts.skybluetech.common.define.id_enum import Upgraders
 from skybluetech_scripts.skybluetech.common.machinery_def.basic import K_TICKS_LEFT
 from skybluetech_scripts.skybluetech.common.mini_jei.core import (
     CategoryType,
@@ -54,7 +55,10 @@ class GeneratorProcessor(ProcessorBase, BaseGenerator):
                 self.generated_rf = self._generated_rf_target()
         # 发电与进度必须在同一个回调内结算，不能先发电再判断配方是否完成。
         self.handler.UnsubscribeOnTicking(self._base_generator_on_ticking)
-        self.handler.SubscribeOnTicking(self._generator_processor_on_ticking)
+        if type(self)._generator_processor_on_ticking == GeneratorProcessor._generator_processor_on_ticking:
+            self.handler.SubscribeOnSlowTicking(self._generator_processor_on_ticking)
+        else:
+            self.handler.SubscribeOnTicking(self._generator_processor_on_ticking)
         self.handler.SubscribeOnSlotUpdate(self._generator_processor_on_slot_update)
         self.handler.SubscribeOnAddedFluid(self._generator_processor_on_added_fluid)
         self.handler.SubscribeOnReducedFluid(self._generator_processor_on_reduced_fluid)
@@ -68,12 +72,19 @@ class GeneratorProcessor(ProcessorBase, BaseGenerator):
         if self.recipe_index is None:
             BaseSpeedControl._base_speed_control_set_deactive_flag(self, flag, flush)
 
-    def _generator_processor_on_ticking(self):
+    def _generator_processor_on_ticking(self, elapsed_ticks=1):
+        if elapsed_ticks > 1 and self.HasUpgrader(Upgraders.GENERIC_AUTOSTOP):
+            for _ in range(elapsed_ticks):
+                self._advance_generator(1)
+        else:
+            self._advance_generator(elapsed_ticks)
+
+    def _advance_generator(self, elapsed_ticks):
         if not self.IsActive():
             # 停机时仍允许基类向邻居输出已经储存的能量。
             BaseGenerator._base_generator_on_ticking(self)
             return
-        remaining = self.reduce_ticks
+        remaining = self.reduce_ticks * elapsed_ticks
         while self.IsActive():
             if self.current_recipe is None:
                 self.SetDeactiveFlag(flags.DEACTIVE_FLAG_NO_RECIPE)

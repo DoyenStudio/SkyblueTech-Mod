@@ -45,7 +45,7 @@ class AirVent(MultiFluidContainer):
     def __init__(self, dim, x, y, z, block_entity_data):
         super(AirVent, self).__init__(dim, x, y, z, block_entity_data)
         self._ticks = 0
-        self.handler.SubscribeOnTicking(self._air_vent_on_ticking)
+        self.handler.SubscribeOnSlowTicking(self._air_vent_on_ticking)
         self.handler.SubscribeOnInvalidateCaches(self._update_facing)
         self._update_facing()
 
@@ -61,11 +61,12 @@ class AirVent(MultiFluidContainer):
             or fluid_id == ChemicalGas.CARBON_DIOXIDE
         )
 
-    def _air_vent_on_ticking(self):
-        self._ticks += 1
-        if self._ticks < TICK_INTERVAL:
-            return
-        self._ticks = 0
+    def _air_vent_on_ticking(self, elapsed_ticks=1):
+        cycles, self._ticks = divmod(self._ticks + elapsed_ticks, TICK_INTERVAL)
+        for _ in range(cycles):
+            self._exhaust_once()
+
+    def _exhaust_once(self):
         fluid = self.fluids[0]
         if self.facing is None or fluid.volume <= 0:
             return

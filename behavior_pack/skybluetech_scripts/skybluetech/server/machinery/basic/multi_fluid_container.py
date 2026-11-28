@@ -125,6 +125,7 @@ class MultiFluidContainer(BaseMachine):
         # type: (str, float, set[int] | tuple[int, ...]) -> tuple[bool, float]
         if fluid_id is None or fluid_volume is None or fluid_volume <= 0:
             return False, fluid_volume
+        self.handler.FlushSlowTicks()
         _orig = fluid_volume
         updates = []
         for slot in sorted(slots):

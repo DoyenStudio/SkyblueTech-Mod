@@ -81,7 +81,7 @@ recipes = TemplateAssemblerRecipesCollection(
         {
             0: Input(id_enum.ObjectUpgraders.PLATE_COMMON, 1),
             1: Input(id_enum.ControlCircuit.BASIC, 1),
-            2: Input("minecraft:dropper", 1),
+            2: Input("minecraft:dropper", 1, aux=-1),
         },
         id_enum.Upgraders.GENERIC_AUTO_EJECTION,
         power_cost=60,
@@ -151,7 +151,7 @@ recipes = TemplateAssemblerRecipesCollection(
             1: Input(id_enum.Machinery.REDSTONE_FURNACE, 1),
             2: Input(tag_enum.StickTag.COPPER, 2, is_tag=True),
             3: Input("minecraft:hopper", 1),
-            4: Input("minecraft:dropper", 1),
+            4: Input("minecraft:dropper", 1, aux=-1),
         },
         id_enum.ObjectUpgraders.AUTO_BURNING,
         power_cost=60,

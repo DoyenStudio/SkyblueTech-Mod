@@ -1,7 +1,6 @@
 # coding=utf-8
 from skybluetech_scripts.skybluetech.common.define import flags
 from skybluetech_scripts.skybluetech.common.define.id_enum import Upgraders
-from skybluetech_scripts.skybluetech.common.machinery_def.basic import K_TICKS_LEFT
 from skybluetech_scripts.skybluetech.common.mini_jei.core import (
     CategoryType,
     RecipesCollection,
@@ -41,18 +40,7 @@ class GeneratorProcessor(ProcessorBase, BaseGenerator):
     allow_upgraders = frozenset()
 
     def __init__(self, dim, x, y, z, block_entity_data):
-        saved_ticks = block_entity_data[K_TICKS_LEFT]
         super(GeneratorProcessor, self).__init__(dim, x, y, z, block_entity_data)
-        if self.recipe_index is not None:
-            self.SetProcessTicks(self.current_recipe.tick_duration)
-            # 保留已付费批次的零进度，避免基类初始化或停机通知覆盖存档。
-            self.ticks_left = (
-                self.origin_process_ticks if saved_ticks is None
-                else max(0, min(self.origin_process_ticks, saved_ticks))
-            )
-            if self.generated_rf is None:
-                # 旧开发存档没有累计量，只能按已量化的进度估算一次。
-                self.generated_rf = self._generated_rf_target()
         # 发电与进度必须在同一个回调内结算，不能先发电再判断配方是否完成。
         self.handler.UnsubscribeOnTicking(self._base_generator_on_ticking)
         if type(self)._generator_processor_on_ticking == GeneratorProcessor._generator_processor_on_ticking:
@@ -286,8 +274,6 @@ class GeneratorProcessor(ProcessorBase, BaseGenerator):
     @property
     def generated_rf(self):
         record = self.bdata[K_GENERATED_RF]
-        if record is None:
-            return None
         return (record["high"] << 31) + record["low"]
 
     @generated_rf.setter

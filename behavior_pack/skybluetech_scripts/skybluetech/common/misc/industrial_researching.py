@@ -40,7 +40,7 @@ all_researchings = RecipesCollection(
         id_enum.Upgraders.GENERIC_SPLIT,
     ),
     IndustrialResearchingRecipe(
-        [Input("minecraft:piston", 2), Input("minecraft:dropper", 2)],
+        [Input("minecraft:piston", 2, aux=-1), Input("minecraft:dropper", 2, aux=-1)],
         0,
         id_enum.Upgraders.GENERIC_AUTO_EJECTION,
     ),

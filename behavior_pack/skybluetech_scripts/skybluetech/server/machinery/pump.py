@@ -1,4 +1,6 @@
 # coding=utf-8
+from math import ceil
+
 from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
 
 from ...common.define import flags
@@ -43,11 +45,21 @@ class Pump(UpgradeControl, GUIControl, MultiFluidContainer):
     def __init__(self, dim, x, y, z, block_entity_data):
         super(Pump, self).__init__(dim, x, y, z, block_entity_data)
         self.last_over_one_bucket = False
-        self.handler.SubscribeOnTicking(self._pump_on_ticking)
+        self.handler.SubscribeOnSlowTicking(self._pump_on_ticking)
 
-    def _pump_on_ticking(self):
-        if self.ProcessOnce():
-            self.work_once()
+    def _pump_on_ticking(self, elapsed_ticks=1):
+        while elapsed_ticks > 0:
+            if self.ticks_left > 0 and self.reduce_ticks > 0 and elapsed_ticks > 1:
+                until_due = int(ceil(self.ticks_left / float(self.reduce_ticks)))
+                paid = self.PayWorkTicks(min(elapsed_ticks, until_due))
+                if not paid:
+                    return
+                self.ticks_left -= self.reduce_ticks * paid
+                elapsed_ticks -= paid
+            else:
+                if self.ProcessOnce():
+                    self.work_once()
+                elapsed_ticks -= 1
 
     def set_idle_reason(self, reason):
         # type: (int) -> None

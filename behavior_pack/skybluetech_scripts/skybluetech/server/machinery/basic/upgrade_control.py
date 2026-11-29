@@ -1,4 +1,5 @@
 # coding=utf-8
+from ..core import slow_ticking
 from skybluetech_scripts.tooldelta.internal import GetServer
 from skybluetech_scripts.skybluetech.common.define import flags
 from skybluetech_scripts.skybluetech.common.define.facing import FACING_DXYZ
@@ -203,6 +204,17 @@ class UpgradeControl(ItemUpgradeControl, SPControl):
         self._power_cost_relative = 1.0
         super(UpgradeControl, self)._load_upgraders()
 
+    def AddPower(self, rf):
+        pending = slow_ticking.pending_ticks(self.handler)
+        if pending:
+            stored = self.store_rf
+            cost = round(self.running_power * self._power_cost_relative)
+            # 连续供电时保留合并机会。触及电量、容量或下一批边界才先结旧账。
+            if (stored < pending * cost or stored + rf > self.store_rf_max
+                    or self.ticks_left <= pending * self.reduce_ticks):
+                self.handler.FlushSlowTicks()
+        return super(UpgradeControl, self).AddPower(rf)
+
     def ReducePower(self, rf=None, bypass_upgraders=False):
         # type: (int | None, bool) -> None
         if rf is None:
@@ -219,6 +231,15 @@ class UpgradeControl(ItemUpgradeControl, SPControl):
         else:
             self.SetDeactiveFlag(flags.DEACTIVE_FLAG_POWER_LACK)
         return res
+
+    def PayWorkTicks(self, limit):
+        """按逐刻取整后的实际功率购买最多 limit 个运行刻。"""
+        if not self.PowerEnough():
+            return 0
+        cost = round(self.running_power * self._power_cost_relative)
+        paid = min(limit, int(self.store_rf // cost)) if cost > 0 else limit
+        self.ReducePower(paid * cost, bypass_upgraders=True)
+        return paid
 
     def UpdateUpgraders(self, upgraders):
         # type: (dict[str, int]) -> None

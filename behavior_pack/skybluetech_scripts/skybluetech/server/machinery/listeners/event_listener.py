@@ -33,7 +33,7 @@ from ..basic.base_clicker import BaseClicker
 from ..basic.gui_ctrl import GUIControl
 from ..basic.item_container import ItemContainer
 from ..basic.multi_fluid_container import MultiFluidContainer
-from ..core import pool
+from ..core import pool, slow_ticking
 from ..core.registry import TryGetMachineCls
 
 
@@ -63,10 +63,11 @@ def on_block_entity_tick(event):
     m.handler.CallOnTickingHandlers()
 
 
-@OnSimTickServerEvent.Listen()
+@OnSimTickServerEvent.Listen(priority=1)
 def on_global_tick(event):
     # type: (OnSimTickServerEvent) -> None
     pool.TickGlobalMachines()
+    slow_ticking.on_sim_tick()
 
 
 @BlockRandomTickServerEvent.Listen()
@@ -259,6 +260,9 @@ def on_chunk_discarded(event):
         x = block_entity_posdata["posX"]
         y = block_entity_posdata["posY"]
         z = block_entity_posdata["posZ"]
+        m = pool.GetLoadedMachine(event.dimension, x, y, z)
+        if m is not None:
+            slow_ticking.flush_safely(m.handler)
         m = pool.PopMachineStrict(event.dimension, x, y, z)
         if m is not None:
             m.handler.CallOnUnloadHandlers()

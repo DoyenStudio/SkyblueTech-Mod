@@ -30,6 +30,7 @@ from .basic import (
     OperationListener,
 )
 from .core import RegisterMachine
+from .core import slow_ticking
 
 
 @RegisterMachine
@@ -51,24 +52,30 @@ class EnergyCubeJunior(OperationListener, GUIControl, BasePowerProvider, BaseCli
         self._power_sample_ticks = 0
         self.bdata[K_INPUT_POWER] = 0.0
         self.bdata[K_OUTPUT_POWER] = 0.0
-        self.handler.SubscribeOnTicking(self._energy_cube_junior_on_ticking)
+        self.handler.SubscribeOnSlowTicking(self._energy_cube_junior_on_ticking)
         self.handler.SubscribeOnClick(self._energy_cube_junior_on_click)
         self.handler.SubscribeOnPlaced(self._energy_cube_junior_on_placed)
 
-    def _energy_cube_junior_on_ticking(self):
+    def _energy_cube_junior_on_ticking(self, elapsed_ticks=1):
+        while elapsed_ticks:
+            step = min(elapsed_ticks, 20 - self._power_sample_ticks)
+            self._transfer_and_sample(step)
+            elapsed_ticks -= step
+
+    def _transfer_and_sample(self, elapsed_ticks):
         if (
             self.enable_output
             and self.store_rf > 0
             and self._power_output_faces
         ):
-            output_rf = min(int(self.store_rf), MAX_OUTPUT_POWER)
+            output_rf = min(int(self.store_rf), MAX_OUTPUT_POWER * elapsed_ticks)
             remaining = self._output_nearby(output_rf)[1]
             transferred = output_rf - remaining
             if transferred > 0:
                 self.store_rf -= transferred
                 self._output_sum += transferred
 
-        self._power_sample_ticks += 1
+        self._power_sample_ticks += elapsed_ticks
         if self._power_sample_ticks < 20:
             return
         self.bdata[K_INPUT_POWER] = self._input_sum * 1.0 / self._power_sample_ticks
@@ -101,6 +108,10 @@ class EnergyCubeJunior(OperationListener, GUIControl, BasePowerProvider, BaseCli
     def AddPower(self, rf):
         if not self.enable_input:
             return False, rf
+        pending = slow_ticking.pending_ticks(self.handler)
+        if pending and (self.store_rf < MAX_OUTPUT_POWER * pending
+                        or self.store_rf + rf > self.store_rf_max):
+            self.handler.FlushSlowTicks()
         in_rf = min(MAX_INPUT_POWER*5, rf) # 每 5t 线缆取走一次能量
         in_rf_overflow = rf - in_rf
         ok, in_rf_overflow_2 = BasePowerProvider.AddPower(self, in_rf)
@@ -123,6 +134,7 @@ class EnergyCubeJunior(OperationListener, GUIControl, BasePowerProvider, BaseCli
     def set_io_mode(self, face, io_mode):
         # type: (int, int) -> None
         from .. import transferlib
+        self.handler.FlushSlowTicks()
         transferlib.invalidate()
         self.io_modes._modes[face] = io_mode
         self.io_modes.save()
@@ -163,6 +175,7 @@ class EnergyCubeJunior(OperationListener, GUIControl, BasePowerProvider, BaseCli
     @enable_input.setter
     def enable_input(self, value):
         # type: (bool) -> None
+        self.handler.FlushSlowTicks()
         self.bdata[K_ENABLE_INPUT] = value
 
     @property
@@ -176,6 +189,7 @@ class EnergyCubeJunior(OperationListener, GUIControl, BasePowerProvider, BaseCli
     @enable_output.setter
     def enable_output(self, value):
         # type: (bool) -> None
+        self.handler.FlushSlowTicks()
         self.bdata[K_ENABLE_OUTPUT] = value
 
     def update_neighbor_access_point_modes(self):

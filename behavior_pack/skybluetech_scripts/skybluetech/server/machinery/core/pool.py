@@ -11,6 +11,7 @@ from skybluetech_scripts.skybluetech.common.define.facing import (
 from skybluetech_scripts.tooldelta.utils.timer import ExecLater
 
 from .registry import TryGetMachineCls
+from . import slow_ticking
 
 # TYPE_CHECKING
 if 0 > 1:
@@ -69,7 +70,7 @@ def TickGlobalMachines():
         if _global_tick_machines.get(key) is not machine:
             continue
         try:
-            machine.handler.CallOnTickingHandlers()
+            machine.handler.CallOnTickingHandlers(global_tick=True)
         except Exception:
             logger.error("Global tick failed for %s at %s\n%s", machine.block_name,
                          key, traceback.format_exc())
@@ -147,6 +148,7 @@ def PopMachineStrict(dimension, x, y, z):
     if _global_tick_machines.pop(key, None) is not None:
         _global_tick_snapshot = None
     if machine is not None:
+        slow_ticking.discard(machine.handler)
         from ... import transferlib
         transferlib.invalidate()
     return machine
@@ -161,6 +163,9 @@ def LoadMachine(dimension, x, y, z, machine_cls):
         raise RuntimeError(
             "BlockEntityData load failed in %d ~ %d %d %d" % (dimension, x, y, z)
         )
+    old = GetLoadedMachine(dimension, x, y, z)
+    if old is not None:
+        slow_ticking.discard(old.handler)
     machine = machine_cls(dimension, x, y, z, bdata)
     key = (dimension, x, y, z)
     cached_machines[key] = machine

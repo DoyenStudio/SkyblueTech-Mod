@@ -1,4 +1,6 @@
 # coding=utf-8
+from math import ceil
+
 from skybluetech_scripts.skybluetech.common.define import flags
 from skybluetech_scripts.skybluetech.common.define.id_enum import Machinery, Upgraders
 from skybluetech_scripts.skybluetech.common.mini_jei.core import (
@@ -47,13 +49,18 @@ class Processor(ProcessorBase):
             self.SetPower(self.current_recipe.power_cost)
             self._check_output()
             self.update_gui()
-        self.handler.SubscribeOnTicking(self._processor_on_ticking)
+        # 热机及多方块处理器覆写单步计费/推进，继续按自身的逐刻顺序运行。
+        if (type(self)._processor_on_ticking == Processor._processor_on_ticking
+                and type(self).ProcessOnce == Processor.ProcessOnce):
+            self.handler.SubscribeOnSlowTicking(self._processor_on_ticking)
+        else:
+            self.handler.SubscribeOnTicking(self._processor_on_ticking)
         self.handler.SubscribeOnSlotUpdate(self._processor_on_slot_update)
         self.handler.SubscribeOnAddedFluid(self._processor_on_added_fluid)
         self.handler.SubscribeOnReducedFluid(self._processor_on_reduced_fluid)
         self.handler.SubscribeOnFluidSlotUpdate(self._processor_on_fluid_slot_update)
 
-    def _processor_on_ticking(self):
+    def _processor_on_ticking(self, elapsed_ticks=1):
         # 堵塞中的机器也必须重检，才能在输出腾空后恢复；无更新时不读取槽位。
         if self._output_dirty and self.current_recipe is not None:
             self._check_output()
@@ -62,9 +69,28 @@ class Processor(ProcessorBase):
         if self.current_recipe is None:
             self.SetDeactiveFlag(flags.DEACTIVE_FLAG_NO_RECIPE)
             return
+        while elapsed_ticks > 1 and self.IsActive():
+            # 合并到完工前一刻。跨批的那个 tick 仍走原结算，保留已付费余量。
+            before_finish = (int(ceil(self.ticks_left / float(self.reduce_ticks))) - 1
+                             if self.reduce_ticks > 0 else elapsed_ticks)
+            if before_finish > 0:
+                paid = self.PayWorkTicks(min(elapsed_ticks, before_finish))
+                if not paid:
+                    break
+                self.ticks_left -= self.reduce_ticks * paid
+                elapsed_ticks -= paid
+            else:
+                self._process_one_tick()
+                elapsed_ticks -= 1
+                if self._output_dirty and self.current_recipe is not None:
+                    self._check_output()
+        if elapsed_ticks == 1 and self.IsActive():
+            self._process_one_tick()
+        self.CallSync()
+
+    def _process_one_tick(self):
         # 每 tick 只推进、扣电一次；已完成但尚未结算的批次不再扣电。
         if self.ticks_left > 0 and not self.ProcessOnce():
-            self.CallSync()
             return
         while self.IsActive() and self.ticks_left <= 0:
             remaining = -self.ticks_left
@@ -79,7 +105,6 @@ class Processor(ProcessorBase):
                 break
             # 剩余加工量已在本 tick 付过电费，下一批不能再次扣电。
             self.ticks_left -= remaining
-        self.CallSync()
 
     def ProcessOnce(self):
         """每 tick 调用一次，推进并返回是否可结算；覆写时不得重置批次进度。"""

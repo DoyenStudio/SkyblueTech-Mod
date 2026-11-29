@@ -1,4 +1,6 @@
 # coding=utf-8
+from . import slow_ticking
+
 if 0 > 1:
     import typing
 
@@ -50,9 +52,29 @@ class MachineEventDispatcher(object):
         # type: (typing.Callable[[], None]) -> None
         self.Subscribe(HandlerEnum.ON_TICKING, handler)
 
-    def CallOnTickingHandlers(self):
-        # type: () -> None
+    def CallOnTickingHandlers(self, global_tick=False):
+        # type: (bool) -> None
         self.CallHandlers(HandlerEnum.ON_TICKING)
+        if self.handlers.get(HandlerEnum.ON_SLOW_TICKING):
+            if global_tick and slow_ticking.enabled:
+                slow_ticking.record(self)
+            else:
+                self.CallOnSlowTickingHandlers(1)
+
+    def SubscribeOnSlowTicking(self, handler):
+        # type: (typing.Callable[[int], None]) -> None
+        self.FlushSlowTicks()
+        self.Subscribe(HandlerEnum.ON_SLOW_TICKING, handler)
+
+    def UnsubscribeOnSlowTicking(self, handler):
+        self.FlushSlowTicks()
+        self.Unsubscribe(HandlerEnum.ON_SLOW_TICKING, handler)
+
+    def CallOnSlowTickingHandlers(self, elapsed_ticks):
+        self.CallHandlers(HandlerEnum.ON_SLOW_TICKING, elapsed_ticks)
+
+    def FlushSlowTicks(self):
+        slow_ticking.flush(self)
 
     def SubscribeOnBlockRedstoneStrengthChanged(self, handler):
         # type: (typing.Callable[[BlockStrengthChangedServerEvent], None]) -> None
@@ -132,6 +154,7 @@ class MachineEventDispatcher(object):
 
     def CallOnSlotUpdateHandlers(self, slot_pos):
         # type: (int) -> None
+        self.FlushSlowTicks()
         self.CallHandlers(HandlerEnum.ON_SLOT_UPDATE, slot_pos)
 
     def SubscribeOnCustomCotainerPutItem(self, handler):
@@ -156,6 +179,7 @@ class MachineEventDispatcher(object):
 
     def CallOnAddedFluidHandlers(self, slot, fluid_id, added_fluid_volume, is_final):
         # type: (int, str, float, bool) -> None
+        self.FlushSlowTicks()
         self.CallHandlers(
             HandlerEnum.ON_ADDED_FLUID, slot, fluid_id, added_fluid_volume, is_final
         )
@@ -166,6 +190,7 @@ class MachineEventDispatcher(object):
 
     def CallOnReducedFluidHandlers(self, slot, fluid_id, reduced_fluid_volume, is_final):
         # type: (int, str, float, bool) -> None
+        self.FlushSlowTicks()
         self.CallHandlers(
             HandlerEnum.ON_REDUCED_FLUID, slot, fluid_id, reduced_fluid_volume, is_final
         )
@@ -227,6 +252,7 @@ class MachineEventDispatcher(object):
 class HandlerEnum:
     ON_PLACED = "on_placed"
     ON_TICKING = "on_ticking"
+    ON_SLOW_TICKING = "on_slow_ticking"
     ON_BLOCK_REDSTONE_STRENGTH_CHANGED = "on_block_redstone_strength_changed"
     ON_UNLOAD = "on_unload"
     ON_DESTROY = "on_destroy"

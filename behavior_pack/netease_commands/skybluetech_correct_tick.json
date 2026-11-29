@@ -1,0 +1,8 @@
+{
+    "description": "commands.skybluetech.correct_tick.description",
+    "format_version": "0.0.1",
+    "name": "sybluetech:correct_tick",
+    "permission_level": "game_directors",
+    "requires_cheats": true,
+    "args": []
+}

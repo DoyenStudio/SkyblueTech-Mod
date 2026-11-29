@@ -37,7 +37,7 @@
                 "screen_name": "TeslaPlantUI.main"
             },
             "netease:block_entity": {
-                "tick": true,
+                "tick": false,
                 "movable": false
             },
             "netease:aabb": {

@@ -56,6 +56,7 @@ def reopen_container(player, screen, title):
 @RegisterMachine
 class BlueprintTable(OperationListener, ItemContainer, GUIControl):
     block_name = id_enum.Machinery.BLUEPRINT_TABLE
+    use_global_tick = True
     is_non_energy_machine = True
 
     def __init__(self, dim, x, y, z, block_entity_data):

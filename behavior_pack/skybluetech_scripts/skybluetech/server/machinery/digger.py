@@ -34,6 +34,7 @@ block_basic_info_cache = {}  # type: dict[str, BlockBasicInfo]
 @RegisterMachine
 class Digger(WorkRenderer, UpgradeControl, GUIControl):
     block_name = Machinery.DIGGER
+    use_global_tick = True
     dump_progress_to_block_entity_data = True
     item_input_slots = ()
     item_output_slots = (0,)

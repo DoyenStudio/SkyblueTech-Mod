@@ -35,6 +35,7 @@ from .core import RegisterMachine
 @RegisterMachine
 class EnergyCubeJunior(OperationListener, GUIControl, BasePowerProvider, BaseClicker):
     block_name = Machinery.ENERGY_CUBE_JUNIOR
+    use_global_tick = True
     bound_ui = ENERGY_CUBE_UI
     store_rf_max = STORE_RF_MAX
     energy_io_mode = (0, 0, 0, 0, 0, 0)

@@ -9,7 +9,7 @@
                 "identifier": "minecraft:geometry.full_block"
             },
             "netease:block_entity": {
-                "tick": true
+                "tick": false
             },
             "netease:block_container": {
                 "container_size": 7,

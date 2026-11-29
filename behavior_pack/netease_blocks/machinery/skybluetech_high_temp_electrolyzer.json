@@ -20,7 +20,7 @@
                 }
             },
             "netease:block_entity": {
-                "tick": true
+                "tick": false
             },
             "netease:custom_tips": {
                 "value": "\n§7从底面供热，通电后可电解铝电解混合料或无水氯化镁熔盐。"

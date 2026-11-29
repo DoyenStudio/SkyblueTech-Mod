@@ -30,6 +30,7 @@ solid_blocks = {}  # type: dict[str, bool]
 @RegisterMachine
 class IndustrialFan(BaseMachine):
     block_name = Machinery.INDUSTRIAL_FAN
+    use_global_tick = True
     store_rf_max = STORE_RF_MAX
     energy_io_mode = (2, 2, 2, 2, 2, 2)
 

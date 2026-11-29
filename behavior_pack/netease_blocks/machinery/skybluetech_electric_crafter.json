@@ -87,7 +87,7 @@
                 "screen_name": "ElectricCrafterUI.main"
             },
             "netease:block_entity": {
-                "tick": true
+                "tick": false
             },
             "netease:custom_tips": {
                 "value": "\n§7可用于代替合成器更智能化地合成物品。\n插入§f合成样板§7以设定合成配方。"

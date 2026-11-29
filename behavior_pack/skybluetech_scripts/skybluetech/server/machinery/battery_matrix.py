@@ -52,6 +52,7 @@ class BatteryMatrix(
     GUIControl,
 ):
     block_name = Machinery.BATTERY_MATRIX_CONTROLLER
+    use_global_tick = True
     store_rf_max = 100000
     item_input_slots = (0, 1, 2, 3, 4, 5, 6)
     item_output_slots = (0, 1, 2, 3, 4, 5, 6)

@@ -52,7 +52,7 @@
                 }
             },
             "netease:block_entity": {
-                "tick": true
+                "tick": false
             },
             "netease:custom_tips": {
                 "value": "\n§7可粉碎一些方块、 粗矿等物品。"

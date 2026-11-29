@@ -37,6 +37,7 @@ TCON = TransmitterConn(item_pipe=True, fluid_pipe=True)
 @RegisterMachine
 class MiniMiner(UpgradeControl, GUIControl, MultiFluidContainer):
     block_name = Machinery.MINI_MINER
+    use_global_tick = True
     fluid_slot_max_volumes = {0: MAX_FLUID_VOLUME}
     fluid_input_slots = (0,)
     fluid_output_slots = ()

@@ -44,6 +44,7 @@ FluidOutputInterface.AddExtraMachineId(IO_FLUID1)
 @RegisterMachine
 class BedrockLavaDrill(MultiblockPortBindings, UpgradeControl, MultiBlockStructure, GUIControl):
     block_name = Machinery.BEDROCK_LAVA_DRILL_CONTROLLER
+    use_global_tick = True
     store_rf_max = STORE_RF_MAX
     pump_speed = 400
     origin_process_ticks = 10

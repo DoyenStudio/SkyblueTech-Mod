@@ -34,6 +34,7 @@ from .core import RegisterMachine
 @RegisterMachine
 class FluidSplitter(OperationListener, UpgradeControl, MultiFluidContainer, GUIControl):
     block_name = Machinery.FLUID_SPLITTER
+    use_global_tick = True
     fluid_io_fix_mode = -1
     fluid_input_slots = (0,)
     fluid_output_slots = ()

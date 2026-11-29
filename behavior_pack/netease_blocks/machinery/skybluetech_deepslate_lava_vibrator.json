@@ -31,7 +31,7 @@
                 "seconds_to_destroy": 4.0
             },
             "netease:block_entity": {
-                "tick": true
+                "tick": false
             },
             "netease:custom_tips": {
                 "value": "\n§7可用于勘探地底深层熔岩储量。"

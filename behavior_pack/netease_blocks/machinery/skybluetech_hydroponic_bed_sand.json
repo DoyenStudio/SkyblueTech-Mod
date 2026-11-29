@@ -56,7 +56,7 @@
                 }
             },
             "netease:block_entity": {
-                "tick": true
+                "tick": false
             },
             "netease:custom_tips": {
                 "value": "\n§7在其下放置§f水培基座§7以供给水分或额外养料，\n使得水培床中的作物以更快的速度生长。\n可从顶部输入能量。"

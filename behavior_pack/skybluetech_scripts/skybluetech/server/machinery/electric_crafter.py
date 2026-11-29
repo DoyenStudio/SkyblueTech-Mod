@@ -24,6 +24,7 @@ TEMPLATE_SLOT = 12
 @RegisterMachine
 class ElectricCrafter(UpgradeControl, GUIControl):
     block_name = Machinery.ELECTRIC_CRAFTER
+    use_global_tick = True
     origin_process_ticks = 60
     dump_progress_to_block_entity_data = True
     running_power = 35

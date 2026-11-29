@@ -31,7 +31,7 @@
                 "screen_name": "MiniMinerUI.main"
             },
             "netease:block_entity": {
-                "tick": true
+                "tick": false
             },
             "netease:custom_tips": {
                 "value": "\n§7单方块采矿机， 可使用润滑油对其下 §f16x64x16§7 的范围进行采矿。"

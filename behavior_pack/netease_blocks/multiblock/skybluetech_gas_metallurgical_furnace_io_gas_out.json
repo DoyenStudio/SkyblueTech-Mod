@@ -131,7 +131,7 @@
                 "value": true
             },
             "netease:block_entity": {
-                "tick": true
+                "tick": false
             },
             "netease:solid": {
                 "value": true

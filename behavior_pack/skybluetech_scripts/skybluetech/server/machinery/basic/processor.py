@@ -28,6 +28,7 @@ class Processor(ProcessorBase):
         - 流体
     """
 
+    use_global_tick = True
     dump_progress_to_block_entity_data = True
     recipes = RecipesCollection("???")  # type: RecipesCollection[MachineRecipe]
     "机器配方, 改变配方表时记得重置工作进度"

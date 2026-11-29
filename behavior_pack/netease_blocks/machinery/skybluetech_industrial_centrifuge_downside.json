@@ -11,7 +11,7 @@
                 "level": 2
             },
             "netease:block_entity": {
-                "tick": true,
+                "tick": false,
                 "movable": false
             },
             "netease:custom_tips": {

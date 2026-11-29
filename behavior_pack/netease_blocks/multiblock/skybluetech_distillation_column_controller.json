@@ -75,7 +75,7 @@
                 }
             },
             "netease:block_entity": {
-                "tick": true
+                "tick": false
             },
             "netease:listen_block_remove": {
                 "value": true

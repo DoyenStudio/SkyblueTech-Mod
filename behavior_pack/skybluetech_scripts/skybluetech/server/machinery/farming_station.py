@@ -26,6 +26,7 @@ Y_OFFSET = 2
 @RegisterMachine
 class FarmingStation(UpgradeControl, GUIControl):
     block_name = Machinery.FARMING_STATION
+    use_global_tick = True
     dump_progress_to_block_entity_data = True
     store_rf_max = STORE_RF_MAX
     running_power = 30

@@ -151,6 +151,7 @@ class ChunkAnchor(
     MultiblockPortBindings, OperationListener, GUIControl, MultiBlockStructure
 ):
     block_name = ANCHOR
+    use_global_tick = True
     store_rf_max = CAPACITY
     energy_io_mode = (2,) * 6
     structure_palette = STRUCTURE_PALETTE

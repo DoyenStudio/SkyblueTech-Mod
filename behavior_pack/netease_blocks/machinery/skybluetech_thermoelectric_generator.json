@@ -11,7 +11,7 @@
                 "screen_name": "BatteryUI"
             },
             "netease:block_entity": {
-                "tick": true
+                "tick": false
             },
             "netease:custom_tips": {
                 "value": "\n§7可利用相邻方块间的温差产生能量。\n§7例如： 水、 冰、 熔岩。"

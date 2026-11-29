@@ -9,7 +9,6 @@ from .core import RegisterMachine
 @RegisterMachine
 class AlloyFurnace(Processor):
     block_name = Machinery.ALLOY_FURNACE
-    use_global_tick = True
     store_rf_max = RF_MAX
     process_item = True
     recipes = Recipes

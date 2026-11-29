@@ -22,6 +22,7 @@ AIR = {"name": "minecraft:air", "aux": 0}
 @RegisterMachine
 class EffluentOutfall(MultiFluidContainer):
     block_name = Machinery.EFFLUENT_OUTFALL
+    use_global_tick = True
     is_non_energy_machine = True
     store_rf_max = 0
     energy_io_mode = (2,) * 6

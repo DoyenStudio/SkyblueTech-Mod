@@ -35,6 +35,7 @@ ALL_NEIGHBOUR_BLOCKS_ENUM = [
 @RegisterMachine
 class Forester(UpgradeControl, GUIControl):
     block_name = Machinery.FORESTER
+    use_global_tick = True
     store_rf_max = STORE_RF_MAX
     running_power = 80
     origin_process_ticks = 20 * 5

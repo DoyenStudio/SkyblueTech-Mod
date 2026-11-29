@@ -18,7 +18,6 @@ from skybluetech_scripts.tooldelta.events.server import (
     ItemPushInCustomContainerServerEvent,
     OnSimTickServerEvent,
     PlayerTryPutCustomContainerItemServerEvent,
-    ServerBlockEntityTickEvent,
     ServerBlockUseEvent,
     ServerEntityTryPlaceBlockEvent,
     ServerItemUseOnEvent,
@@ -52,14 +51,6 @@ def on_block_strength_changed(event):
     m = pool.GetLoadedMachine(event.dimensionId, event.posX, event.posY, event.posZ)
     if m:
         m.handler.CallOnBlockRedstoneStrengthChangedHandlers(event)
-
-
-@ServerBlockEntityTickEvent.Listen()
-def on_ticking(event):
-    # type: (ServerBlockEntityTickEvent) -> None
-    m = pool.GetLoadedMachine(event.dimension, event.posX, event.posY, event.posZ)
-    if m and not m.use_global_tick:
-        m.handler.CallOnTickingHandlers()
 
 
 @OnSimTickServerEvent.Listen()

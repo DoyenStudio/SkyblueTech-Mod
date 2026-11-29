@@ -38,6 +38,7 @@ EnergyInputInterface.AddExtraMachineId(SeawaterReservoir.IO_ENERGY)
 @RegisterMachine
 class SeawaterPump(MultiblockPortBindings, OperationListener, GUIControl, MultiBlockStructure, MultiFluidContainer):
     block_name = Machinery.SEAWATER_PUMP
+    use_global_tick = True
     store_rf_max = STORE_RF_MAX
     structure_palette = STRUCTURE_PALETTE
     functional_block_ids = {SeawaterReservoir.IO_ENERGY}

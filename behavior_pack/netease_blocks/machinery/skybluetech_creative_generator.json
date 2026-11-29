@@ -3,7 +3,7 @@
     "minecraft:block": {
         "components": {
             "netease:block_entity": {
-                "tick": true
+                "tick": false
             },
             "netease:custom_tips": {
                 "value": "\n§7可提供 §e2147483647 RF/t §7的能量输出功率。"

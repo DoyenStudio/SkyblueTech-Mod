@@ -20,7 +20,7 @@
                 "screen_name": "HeatMeltingChamberUI.main"
             },
             "netease:block_entity": {
-                "tick": true
+                "tick": false
             },
             "netease:custom_tips": {
                 "value": "\n§7使用热能§f熔化物品§r。\n§7过高的温度§c会导致原料直接蒸发§7。"

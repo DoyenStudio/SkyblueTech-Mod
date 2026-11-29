@@ -17,7 +17,7 @@
                 "screen_name": "ElectricHeaterUI.main"
             },
             "netease:block_entity": {
-                "tick": true
+                "tick": false
             },
             "netease:custom_tips": {
                 "value": "\n§7在其中放入加热装置后通电， 可从五个面的铜盘输出热能。"

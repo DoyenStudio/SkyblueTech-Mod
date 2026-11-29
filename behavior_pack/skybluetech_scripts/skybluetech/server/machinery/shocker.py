@@ -42,6 +42,7 @@ def GetRedstoneStrength(pos, dim):
 @RegisterMachine
 class Shocker(BaseMachine):
     block_name = Machinery.SHOCKER
+    use_global_tick = True
     store_rf_max = STORE_RF_MAX
     energy_io_mode = (2, 2, 2, 2, 2, 2)
 

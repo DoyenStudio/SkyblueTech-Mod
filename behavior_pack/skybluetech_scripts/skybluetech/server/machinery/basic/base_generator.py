@@ -18,6 +18,8 @@ class BaseGenerator(BasePowerProvider):
         - `OnTicking`
     """
 
+    use_global_tick = True
+
     def __init__(self, dim, x, y, z, block_entity_data):
         super(BaseGenerator, self).__init__(dim, x, y, z, block_entity_data)
         self._power_output_faces = tuple(

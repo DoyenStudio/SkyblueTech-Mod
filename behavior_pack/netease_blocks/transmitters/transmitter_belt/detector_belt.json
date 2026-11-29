@@ -29,7 +29,7 @@
                 ]
             },
             "netease:block_entity": {
-                "tick": true
+                "tick": false
             },
             "netease:custom_tips": {
                 "value": "\n§f生物§7经过此传送带时§f发出红石信号§7。"

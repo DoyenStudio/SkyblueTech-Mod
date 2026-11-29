@@ -31,6 +31,7 @@ from .core import RegisterMachine
 class RedstonefluxBrake(OperationListener, GUIControl, BasePowerProvider, BaseClicker):
     bound_ui = REDSTONEFLUX_BRAKE_UI
     block_name = Machinery.REDSTONEFLUX_BRAKE
+    use_global_tick = True
 
     def __init__(self, dim, x, y, z, block_entity_data):
         super(RedstonefluxBrake, self).__init__(dim, x, y, z, block_entity_data)

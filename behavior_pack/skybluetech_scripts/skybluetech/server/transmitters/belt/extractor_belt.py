@@ -1,15 +1,16 @@
 # coding=utf-8
 from copy import deepcopy
 
-from skybluetech_scripts.tooldelta.events.server import ServerBlockEntityTickEvent
 from skybluetech_scripts.tooldelta.internal import GetServer
-from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
+from skybluetech_scripts.tooldelta.srv import CF
 from skybluetech_scripts.skybluetech.common.define.facing import DXYZ_FACING
 from skybluetech_scripts.skybluetech.common.define.id_enum import TransmitBelt
 from skybluetech_scripts.skybluetech.server.transmitters.item_pipe.logic import (
     _broadcast_pull_out,
 )
 
+from ...machinery.basic.base_machine import BaseMachine
+from ...machinery.core import RegisterMachine
 from .container import get_container_slots, read_slot, write_slot
 from .occupancy import ITEM_TYPE, get_belt_entities
 from .utils import get_belt_direction
@@ -52,28 +53,33 @@ def _extract_item(dim, belt_pos, container_pos, access_facing):
         return
 
 
-@ServerBlockEntityTickEvent.Listen()
-def on_extractor_belt_tick(event):
-    # type: (ServerBlockEntityTickEvent) -> None
-    if event.blockName != TransmitBelt.EXTRACTOR:
-        return
-    pos = (event.posX, event.posY, event.posZ)
-    data = CF.CreateBlockEntityData(LEVEL_ID).GetBlockEntityData(event.dimension, pos)
-    if data is None:
-        return
-    ticks = (data[TICK_DATA_KEY] or 0) + 1
-    data[TICK_DATA_KEY] = ticks % EXTRACT_INTERVAL_TICKS
-    if ticks < EXTRACT_INTERVAL_TICKS:
-        return
-    if any(
-        type_id == ITEM_TYPE
-        for _, type_id in get_belt_entities(event.dimension, pos, event.blockName)
-    ):
-        return
-    direction = get_belt_direction(event.dimension, pos)
-    if direction is None:
-        return
-    dx, dz = direction
-    container_pos = (pos[0] - dx, pos[1], pos[2] - dz)
-    access_facing = DXYZ_FACING[(-dx, 0, -dz)]
-    _extract_item(event.dimension, pos, container_pos, access_facing)
+@RegisterMachine
+class ExtractorBelt(BaseMachine):
+    block_name = TransmitBelt.EXTRACTOR
+    use_global_tick = True
+    is_non_energy_machine = True
+    store_rf_max = 0
+    energy_io_mode = (2, 2, 2, 2, 2, 2)
+
+    def __init__(self, dim, x, y, z, block_entity_data):
+        super(ExtractorBelt, self).__init__(dim, x, y, z, block_entity_data)
+        self.handler.SubscribeOnTicking(self._on_ticking)
+
+    def _on_ticking(self):
+        pos = self.xyz
+        ticks = (self.bdata[TICK_DATA_KEY] or 0) + 1
+        self.bdata[TICK_DATA_KEY] = ticks % EXTRACT_INTERVAL_TICKS
+        if ticks < EXTRACT_INTERVAL_TICKS:
+            return
+        if any(
+            type_id == ITEM_TYPE
+            for _, type_id in get_belt_entities(self.dim, pos, self.block_name)
+        ):
+            return
+        direction = get_belt_direction(self.dim, pos)
+        if direction is None:
+            return
+        dx, dz = direction
+        container_pos = (pos[0] - dx, pos[1], pos[2] - dz)
+        access_facing = DXYZ_FACING[(-dx, 0, -dz)]
+        _extract_item(self.dim, pos, container_pos, access_facing)

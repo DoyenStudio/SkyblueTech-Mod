@@ -28,6 +28,7 @@ K_REAL_STORAGE = "st:real_storage"
 @RegisterMachine
 class DeepslateLavaVibrator(SPControl):
     block_name = Machinery.DEEPSLATE_LAVA_VIBRATOR
+    use_global_tick = True
     energy_io_mode = (2, 2, 0, 0, 0, 0)
     running_power = 400
     origin_process_ticks = 20

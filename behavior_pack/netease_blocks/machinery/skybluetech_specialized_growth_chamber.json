@@ -24,7 +24,7 @@
                 }
             },
             "netease:block_entity": {
-                "tick": true
+                "tick": false
             },
             "netease:custom_tips": {
                 "value": "\n§7使用特定材料培养作物，绿色槽内材料不消耗。\n下方的§f特种培养基座§7可自动补料并收集产物。\n物品和流体管道连接基座，能量线连接培养仓。"

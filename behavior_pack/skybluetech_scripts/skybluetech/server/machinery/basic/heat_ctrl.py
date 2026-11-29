@@ -42,6 +42,7 @@ class HeatCtrl(HeatPorts, BaseMachine):
         - `heat_target_kelvin`
     """
 
+    use_global_tick = True
     heat_power = 0
     "产热功率, 正值代表加热, 负值代表吸热"
     spread_heat = False

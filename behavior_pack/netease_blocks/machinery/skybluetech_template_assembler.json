@@ -97,7 +97,7 @@
                 "screen_name": "TemplateAssemblerUI.main"
             },
             "netease:block_entity": {
-                "tick": true
+                "tick": false
             },
             "netease:custom_tips": {
                 "value": "\n§7可根据§f刻印模版§7用原料制造出对应的成品。"

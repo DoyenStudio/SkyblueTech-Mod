@@ -20,6 +20,7 @@ from .basic.slot_reads import SlotReads
 @RegisterMachine
 class RedstoneFurnace(WorkRenderer, UpgradeControl, GUIControl):
     block_name = Machinery.REDSTONE_FURNACE
+    use_global_tick = True
     store_rf_max = STORE_RF_MAX
     dump_progress_to_block_entity_data = True
     origin_process_ticks = 20 * 8  # 8s

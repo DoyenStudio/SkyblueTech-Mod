@@ -16,6 +16,7 @@ from .core import RegisterMachine
 @RegisterMachine
 class AirVent(MultiFluidContainer):
     block_name = Machinery.AIR_VENT
+    use_global_tick = True
     is_non_energy_machine = True
     store_rf_max = 0
     energy_io_mode = (2, 2, 2, 2, 2, 2)

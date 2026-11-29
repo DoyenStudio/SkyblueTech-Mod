@@ -30,6 +30,7 @@ from .core import RegisterMachine
 @RegisterMachine
 class ItemSplitter(OperationListener, UpgradeControl, GUIControl):
     block_name = Machinery.ITEM_SPLITTER
+    use_global_tick = True
     item_input_slots = (0, 1, 2)
     upgrade_slot_start = 3
     allow_upgraders = frozenset({

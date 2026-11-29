@@ -11,7 +11,7 @@
                 "level": 2
             },
             "netease:block_entity": {
-                "tick": true
+                "tick": false
             },
             "netease:custom_tips": {
                 "value": "\n§7消耗捕收剂、水和能量，将粗矿分选为预选矿料与精矿滤饼。"

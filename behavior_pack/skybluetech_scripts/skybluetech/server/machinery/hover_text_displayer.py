@@ -32,6 +32,7 @@ TEXT_TOKEN_RE = re.compile(u"\u00a7[0-9a-fk-or]|.", re.IGNORECASE | re.DOTALL)
 @RegisterMachine
 class HoverTextDisplayer(OperationListener, PowerControl, GUIControl, BaseClicker):
     block_name = Machinery.HOVER_TEXT_DISPLAYER
+    use_global_tick = True
     bound_ui = HOVER_TEXT_DISPLAYER_UI
     store_rf_max = STORE_RF_MAX
     running_power = 1

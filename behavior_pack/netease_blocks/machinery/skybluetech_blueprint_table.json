@@ -19,7 +19,7 @@
                     "texture": "skybluetech:blueprint_table_bottom"
                 }
             },
-            "netease:block_entity": {"tick": true},
+            "netease:block_entity": {"tick": false},
             "netease:block_container": {
                 "container_size": 1,
                 "custom_description": "蓝图工作台",

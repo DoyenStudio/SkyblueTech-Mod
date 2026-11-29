@@ -2,7 +2,6 @@
 from mod_log import logger
 
 from skybluetech_scripts.tooldelta.define.item import Item
-from skybluetech_scripts.tooldelta.events.server import ServerBlockEntityTickEvent
 from skybluetech_scripts.tooldelta.internal import GetServer
 from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
 from skybluetech_scripts.skybluetech.common.define.facing import DXYZ_FACING
@@ -12,6 +11,8 @@ from skybluetech_scripts.skybluetech.server.transmitters.item_pipe.logic import 
     _calc_move_count,
 )
 
+from ...machinery.basic.base_machine import BaseMachine
+from ...machinery.core import RegisterMachine
 from .container import get_container_slots, read_slot, write_slot
 from .transmit_belt import INSERTER_STOP_OFFSET
 from .utils import get_belt_direction, get_forward_offset
@@ -92,40 +93,48 @@ def _insert_item(dim, pos, access_facing, entity_id, raw):
         return
 
 
-@ServerBlockEntityTickEvent.Listen()
-def on_inserter_belt_tick(event):
-    # type: (ServerBlockEntityTickEvent) -> None
-    if event.blockName != TransmitBelt.INSERTER:
-        return
-    pos = (event.posX, event.posY, event.posZ)
-    direction = get_belt_direction(event.dimension, pos)
-    if direction is None:
-        return
-    dx, dz = direction
-    entities = CF.CreateGame(LEVEL_ID).GetEntitiesInSquareArea(
-        None, pos, (pos[0] + 1, pos[1] + 0.5, pos[2] + 1), event.dimension
-    )
-    for entity_id in entities or ():
-        raw = CF.CreateItem(LEVEL_ID).GetDroppedItem(entity_id, True)
-        if raw is None or raw["count"] <= 0:
-            continue
-        drop_pos = CF.CreatePos(entity_id).GetFootPos()
-        if drop_pos is None or not (
-            pos[0] <= drop_pos[0] < pos[0] + 1
-            and pos[1] <= drop_pos[1] <= pos[1] + 0.125
-            and pos[2] <= drop_pos[2] < pos[2] + 1
-        ):
-            continue
-        # 每轮只处理找到的第一个掉落物，未到存货口或存不下也不改试后面的。
-        forward_offset = get_forward_offset(pos, drop_pos, direction)
-        if forward_offset < INSERTER_STOP_OFFSET - 0.0625 or entity_id in processing_entities:
+@RegisterMachine
+class InserterBelt(BaseMachine):
+    block_name = TransmitBelt.INSERTER
+    use_global_tick = True
+    is_non_energy_machine = True
+    store_rf_max = 0
+    energy_io_mode = (2, 2, 2, 2, 2, 2)
+
+    def __init__(self, dim, x, y, z, block_entity_data):
+        super(InserterBelt, self).__init__(dim, x, y, z, block_entity_data)
+        self.handler.SubscribeOnTicking(self._on_ticking)
+
+    def _on_ticking(self):
+        pos = self.xyz
+        direction = get_belt_direction(self.dim, pos)
+        if direction is None:
             return
-        processing_entities.add(entity_id)
-        try:
-            _insert_item(
-                event.dimension, (pos[0] + dx, pos[1], pos[2] + dz),
-                DXYZ_FACING[(dx, 0, dz)], entity_id, raw
-            )
-        finally:
-            processing_entities.discard(entity_id)
-        return
+        dx, dz = direction
+        entities = CF.CreateGame(LEVEL_ID).GetEntitiesInSquareArea(
+            None, pos, (pos[0] + 1, pos[1] + 0.5, pos[2] + 1), self.dim
+        )
+        for entity_id in entities or ():
+            raw = CF.CreateItem(LEVEL_ID).GetDroppedItem(entity_id, True)
+            if raw is None or raw["count"] <= 0:
+                continue
+            drop_pos = CF.CreatePos(entity_id).GetFootPos()
+            if drop_pos is None or not (
+                pos[0] <= drop_pos[0] < pos[0] + 1
+                and pos[1] <= drop_pos[1] <= pos[1] + 0.125
+                and pos[2] <= drop_pos[2] < pos[2] + 1
+            ):
+                continue
+            # 每轮只处理找到的第一个掉落物，未到存货口或存不下也不改试后面的。
+            forward_offset = get_forward_offset(pos, drop_pos, direction)
+            if forward_offset < INSERTER_STOP_OFFSET - 0.0625 or entity_id in processing_entities:
+                return
+            processing_entities.add(entity_id)
+            try:
+                _insert_item(
+                    self.dim, (pos[0] + dx, pos[1], pos[2] + dz),
+                    DXYZ_FACING[(dx, 0, dz)], entity_id, raw
+                )
+            finally:
+                processing_entities.discard(entity_id)
+            return

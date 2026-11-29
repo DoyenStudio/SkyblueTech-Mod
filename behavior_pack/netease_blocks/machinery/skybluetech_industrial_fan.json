@@ -43,7 +43,7 @@
                 "level": 2
             },
             "netease:block_entity": {
-                "tick": true,
+                "tick": false,
                 "client_tick": false,
                 "movable": false
             },

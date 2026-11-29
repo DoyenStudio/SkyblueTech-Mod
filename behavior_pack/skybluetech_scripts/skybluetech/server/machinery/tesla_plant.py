@@ -44,6 +44,7 @@ _destroying_towers = set()
 @RegisterMachine
 class TeslaPlant(OperationListener, PowerControl, GUIControl):
     block_name = Machinery.TESLA_PLANT
+    use_global_tick = True
     store_rf_max = STORE_RF_MAX
     running_power = SHOCK_RF
 
@@ -173,7 +174,6 @@ class TeslaPlant(OperationListener, PowerControl, GUIControl):
     def _tesla_plant_on_ticking(self):
         if not self.is_base_block:
             return
-        # ServerBlockEntityTickEvent is documented as 20 ticks per second.
         self._shock_ticks += 1
         if self._shock_ticks < int(SHOCK_INTERVAL * 20):
             return

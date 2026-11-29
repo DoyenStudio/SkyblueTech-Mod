@@ -29,7 +29,7 @@
                 "screen_name": "WindGeneratorUI.main"
             },
             "netease:block_entity": {
-                "tick": true
+                "tick": false
             },
             "netease:aabb": {
                 "collision": {

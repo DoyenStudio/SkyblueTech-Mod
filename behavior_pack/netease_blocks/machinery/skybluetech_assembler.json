@@ -26,7 +26,7 @@
                 }
             },
             "netease:block_entity": {
-                "tick": true
+                "tick": false
             },
             "netease:custom_tips": {
                 "value": "\n§7可对蔚蓝科技的工具和护甲进行改装升级。"

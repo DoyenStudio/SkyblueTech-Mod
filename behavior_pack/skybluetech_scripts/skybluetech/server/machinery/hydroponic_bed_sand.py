@@ -37,6 +37,7 @@ class HydroponicBedSand(
     BaseSpeedControl,
 ):
     block_name = Machinery.HYDROPONIC_BED_SAND
+    use_global_tick = True
     store_rf_max = STORE_RF_MAX
     item_input_slots = (0,)
     running_power = POWER_COST

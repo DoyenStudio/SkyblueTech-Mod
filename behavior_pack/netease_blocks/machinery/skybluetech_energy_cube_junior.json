@@ -11,7 +11,7 @@
                 "level": 2
             },
             "netease:block_entity": {
-                "tick": true
+                "tick": false
             },
             "netease:custom_tips": {
                 "value": "\n§7可以贮存能量， 或转接不同的电线线缆。"

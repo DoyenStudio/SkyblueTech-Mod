@@ -73,6 +73,7 @@ class Fermenter(
     GUIControl,
 ):
     block_name = Machinery.FERMENTER
+    use_global_tick = True
     store_rf_max = STORE_RF_MAX
     origin_process_ticks = 1
     running_power = 5

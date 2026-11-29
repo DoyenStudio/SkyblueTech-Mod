@@ -9,6 +9,7 @@ from .core import RegisterMachine
 @RegisterMachine
 class CreativePowerAcceptor(BaseMachine):
     block_name = Machinery.CREATIVE_POWER_ACCEPTOR
+    use_global_tick = True
     store_rf_max = 0
 
     def __init__(self, dim, x, y, z, block_entity_data):

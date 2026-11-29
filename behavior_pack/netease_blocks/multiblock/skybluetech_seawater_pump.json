@@ -6,7 +6,7 @@
                 "seconds_to_destroy": 3.0
             },
             "netease:block_entity": {
-                "tick": true
+                "tick": false
             },
             "netease:block_container": {
                 "container_size": 1,

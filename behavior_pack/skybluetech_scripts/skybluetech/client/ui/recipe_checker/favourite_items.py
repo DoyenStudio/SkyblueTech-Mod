@@ -1,9 +1,9 @@
 # coding=utf-8
 from skybluetech_scripts.tooldelta.cli import CF, LEVEL_ID
-from skybluetech_scripts.tooldelta.define import Item
 
 CFG_KEY = "skybluetech:favourite_items"
-favourite_items = None  # type: list[tuple[str, str, str]] | None
+_saved_favourites = None  # type: list[tuple[str, str, str]] | None
+favourite_items = None  # type: list[tuple[str, str, str]]
 favourite_items_idauxs = []  # type: list[int]
 
 # TODO: 不支持 item_aux
@@ -11,64 +11,74 @@ favourite_items_idauxs = []  # type: list[int]
 
 def AddFavourite(category, item_id, display_item_id):
     # type: (str, str, str) -> bool
-    favourite_items = GetFavourites()
-    if item_id in favourite_items:
+    record = (category, item_id, display_item_id)
+    saved = _get_saved_favourites()
+    if record in saved:
         return False
-    favourite_items.append((category, item_id, display_item_id))
-    cfg = CF.CreateConfigClient(LEVEL_ID).GetConfigData(CFG_KEY, False)
-    cfg["favourites"] = favourite_items
-    CF.CreateConfigClient(LEVEL_ID).SetConfigData(CFG_KEY, cfg, False)
-    update()
+    saved.append(record)
+    _save_favourites(saved)
     return True
 
 
 def RemoveFavourite(category, item_id, display_item_id):
     # type: (str, str, str) -> bool
-    favourite_items = GetFavourites()
-    if not IsFavourite(category, item_id, display_item_id):
+    record = (category, item_id, display_item_id)
+    saved = _get_saved_favourites()
+    if record not in saved:
         return False
-    favourite_items.remove((category, item_id, display_item_id))
-    cfg = CF.CreateConfigClient(LEVEL_ID).GetConfigData(CFG_KEY, False)
-    cfg["favourites"] = favourite_items
-    CF.CreateConfigClient(LEVEL_ID).SetConfigData(CFG_KEY, cfg, False)
-    update()
+    saved.remove(record)
+    _save_favourites(saved)
     return True
+
+
+def _save_favourites(saved):
+    config = CF.CreateConfigClient(LEVEL_ID)
+    cfg = config.GetConfigData(CFG_KEY, False) or {}
+    cfg["favourites"] = saved
+    config.SetConfigData(CFG_KEY, cfg, False)
+    update()
+
+
+def _get_saved_favourites():
+    global _saved_favourites
+    if _saved_favourites is None:
+        cfg = CF.CreateConfigClient(LEVEL_ID).GetConfigData(CFG_KEY, False) or {}
+        _saved_favourites = _clean_fav_data(cfg.get("favourites", []))
+    return _saved_favourites
 
 
 def GetFavourites():
     # type: () -> list[tuple[str, str, str]]
-    global favourite_items
     if favourite_items is None:
-        cfg = CF.CreateConfigClient(LEVEL_ID).GetConfigData(CFG_KEY, False)
-        _favourite_items = _clean_fav_data(cfg.get("favourites", []))
-        favourite_items = _favourite_items
         update()
-        return _favourite_items
-    else:
-        return favourite_items
+    return favourite_items
 
 
 def IsFavourite(category, item_id, display_item_id):
     # type: (str, str, str) -> bool
-    return (category, item_id, display_item_id) in GetFavourites()
+    return (category, item_id, display_item_id) in _get_saved_favourites()
 
 
 def update():
-    favourite_items_idauxs[:] = []
-    for args in GetFavourites():
-        try:
-            _, _, id = args
-            favourite_items_idauxs.append(Item(id).GetBasicInfo().id_aux)
-        except ValueError:
+    global favourite_items
+    visible = []
+    id_auxs = []
+    item_comp = CF.CreateItem(LEVEL_ID)
+    for record in _get_saved_favourites():
+        info = item_comp.GetItemBasicInfo(record[2], 0, False)
+        if info is None:
             continue
+        visible.append(record)
+        id_auxs.append(info["id_aux"])
+    favourite_items = visible
+    favourite_items_idauxs[:] = id_auxs
 
 
 def _clean_fav_data(data):
     return [
-        d
-        for d in data
-        if len(d) == 3
-        and isinstance(d[0], str)
-        and isinstance(d[1], str)
-        and isinstance(d[2], str)
+        tuple(record)
+        for record in data
+        if isinstance(record, (tuple, list))
+        and len(record) == 3
+        and all(isinstance(value, basestring) for value in record)
     ]

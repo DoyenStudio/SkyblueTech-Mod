@@ -7,6 +7,7 @@ from skybluetech_scripts.skybluetech.common.define.id_enum import Machinery
 from ... import transferlib
 from ...machinery.basic.multi_fluid_container import MultiFluidContainer
 from ...machinery.core.pool import GetLoadedMachine
+from ...machinery.core.registry import TryGetMachineCls
 from ..base import LogicModule
 from .define import FluidPipeNetwork, FluidPipeAccessPoint, FLUID_PIPE_CAN_TRANSMIT_FLUID_MAPPING
 
@@ -42,6 +43,17 @@ def can_connect_fluid_container_face(block_name, dim, pos, face):
     states = CF.CreateBlockState(LEVEL_ID).GetBlockStates(pos, dim) or {}
     front = FACING_EN2NUM.get(states.get("minecraft:cardinal_direction"))
     return front is not None and face == front
+
+
+def is_output_only_fluid_machine(block_name):
+    # type: (str) -> bool
+    machine_cls = TryGetMachineCls(block_name)
+    return (
+        machine_cls is not None
+        and issubclass(machine_cls, MultiFluidContainer)
+        and bool(machine_cls.fluid_output_slots)
+        and not machine_cls.fluid_input_slots
+    )
 
 
 def PostFluidIntoNetworks(dim, xyz, fluid_id, fluid_volume, networks):
@@ -280,5 +292,6 @@ logic_module = LogicModule(
     on_network_tick=onNetworkTick,
     blocked_block_names=_BLOCKED_BLOCK_NAMES,
     native_face_check_func=can_connect_fluid_container_face,
+    extract_on_place_func=is_output_only_fluid_machine,
 )
 logic_module.transfer_capability = "radium:fluid"

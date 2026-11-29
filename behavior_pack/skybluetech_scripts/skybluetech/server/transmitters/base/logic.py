@@ -57,6 +57,7 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
         accepter_check_func=None,  # type: typing.Callable[[str, int, tuple[int, int, int, int]], bool] | None
         blocked_block_names=(),  # type: typing.Iterable[str]
         native_face_check_func=None,  # type: typing.Callable[[str, int, tuple[int, int, int], int], bool] | None
+        extract_on_place_func=None,  # type: typing.Callable[[str], bool] | None
     ):
         EventListenerService.__init__(self, GetMCServerEventBus())
         self.network_cls = network_cls
@@ -66,6 +67,7 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
         self.native_block_check = transmittable_block_check_func
         "方块是否为传输目标方块。传入(方块ID, 维度, 方块坐标), 坐标可为None(仅按名称判断, 用于被移除的方块)"
         self.native_face_check = native_face_check_func
+        self.extract_on_place_func = extract_on_place_func
         self.transfer_capability = None
         self.blocked_block_names = frozenset(blocked_block_names)
         self.provider_check_func = provider_check_func
@@ -832,7 +834,8 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
         # type: (EntityPlaceBlockAfterServerEvent) -> None
         if self.transmitter_check_func(event.fullName):
             states = {}  # type: dict[str, bool]
-            for dx, dy, dz in NEIGHBOR_BLOCKS_ENUM:
+            for facing, (dx, dy, dz) in enumerate(NEIGHBOR_BLOCKS_ENUM):
+                neighbor_pos = (event.x + dx, event.y + dy, event.z + dz)
                 old_network = self.GetNetworkByTransmitter(
                     event.dimensionId,
                     event.x + dx,
@@ -842,21 +845,21 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
                 )
                 if old_network is not None:
                     self.delete_network(old_network)
-                facing_key = (
-                    "skybluetech:connection_" + FACING_EN[DXYZ_FACING[(dx, dy, dz)]]
-                )
+                facing_en = FACING_EN[facing]
+                facing_key = "skybluetech:connection_" + facing_en
                 bname = (CF.CreateBlockInfo(LEVEL_ID).GetBlockNew(
-                    (event.x + dx, event.y + dy, event.z + dz),
-                    event.dimensionId,
+                    neighbor_pos, event.dimensionId,
                 ) or {}).get("name")
                 if bname is None:
                     continue
-                states[facing_key] = (
-                    self.transmitter_check_func(bname) and bname == event.fullName
-                ) or self.transmittable_block_check_func(
-                    bname, event.dimensionId, (event.x + dx, event.y + dy, event.z + dz),
-                    OPPOSITE_FACING[DXYZ_FACING[(dx, dy, dz)]],
+                if bname == event.fullName:
+                    states[facing_key] = True
+                    continue
+                states[facing_key] = self.transmittable_block_check_func(
+                    bname, event.dimensionId, neighbor_pos, OPPOSITE_FACING[facing],
                 )
+                if states[facing_key] and self.extract_on_place_func is not None:
+                    states["skybluetech:cable_io_" + facing_en] = self.extract_on_place_func(bname)
             _block_states = CF.CreateBlockState(LEVEL_ID).GetBlockStates(
                 (event.x, event.y, event.z),
                 event.dimensionId,

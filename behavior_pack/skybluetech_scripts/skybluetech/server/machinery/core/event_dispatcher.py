@@ -22,6 +22,7 @@ class MachineEventDispatcher(object):
 
     def __init__(self):
         self.handlers = {}  # type: dict[str, list[typing.Callable]]
+        self.slow_tick_deadline = None
 
     # GENERAL
 
@@ -66,11 +67,22 @@ class MachineEventDispatcher(object):
         self.FlushSlowTicks()
         self.Subscribe(HandlerEnum.ON_SLOW_TICKING, handler)
 
+    def LimitSlowTickDelay(self, ticks):
+        """从上次结算起计，遇到机器自己的到期刻时提前派发。"""
+        if self.slow_tick_deadline is None or ticks < self.slow_tick_deadline:
+            self.slow_tick_deadline = ticks
+
+    def SubscribeOnPeriodicTicking(self, handler, interval, first_tick=None):
+        timer = _PeriodicTick(self, handler, interval, first_tick)
+        self.SubscribeOnSlowTicking(timer)
+        self.LimitSlowTickDelay(timer.remaining)
+
     def UnsubscribeOnSlowTicking(self, handler):
         self.FlushSlowTicks()
         self.Unsubscribe(HandlerEnum.ON_SLOW_TICKING, handler)
 
     def CallOnSlowTickingHandlers(self, elapsed_ticks):
+        self.slow_tick_deadline = None
         self.CallHandlers(HandlerEnum.ON_SLOW_TICKING, elapsed_ticks)
 
     def FlushSlowTicks(self):
@@ -247,6 +259,23 @@ class MachineEventDispatcher(object):
     def UnsubscribeOnClick(self, handler):
         # type: (typing.Callable) -> None
         self.Unsubscribe(HandlerEnum.ON_CLICK, handler)
+
+
+class _PeriodicTick(object):
+    def __init__(self, dispatcher, handler, interval, first_tick):
+        self.dispatcher = dispatcher
+        self.handler = handler
+        self.interval = interval
+        self.remaining = interval if first_tick is None else first_tick
+
+    def __call__(self, elapsed_ticks):
+        self.remaining -= elapsed_ticks
+        if self.remaining > 0:
+            self.dispatcher.LimitSlowTickDelay(self.remaining)
+            return
+        self.remaining += self.interval
+        self.dispatcher.LimitSlowTickDelay(self.remaining)
+        self.handler()
 
 
 class HandlerEnum:

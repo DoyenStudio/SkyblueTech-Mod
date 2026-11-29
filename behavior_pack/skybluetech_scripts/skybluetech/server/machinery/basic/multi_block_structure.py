@@ -479,6 +479,7 @@ class MultiBlockStructure(BaseMachine):
         # type: (int) -> None
         from .gui_ctrl import GUIControl
 
+        self.handler.FlushSlowTicks()
         if self.deactive_flags & STRUCTURE_DEACTIVE_FLAGS:
             self.deactive_flags &= ~STRUCTURE_DEACTIVE_FLAGS
         self.last_destroy_flag = flag
@@ -501,6 +502,7 @@ class MultiBlockStructure(BaseMachine):
             self.last_destroy_flag != FLAG_OK
             or self.deactive_flags & STRUCTURE_DEACTIVE_FLAGS
         ):
+            self.handler.FlushSlowTicks()
             if self.deactive_flags & STRUCTURE_DEACTIVE_FLAGS:
                 self.deactive_flags &= ~STRUCTURE_DEACTIVE_FLAGS
                 self.handler.CallOnDeactiveFlagsChangedHandlers()

@@ -13,7 +13,10 @@ _phase = 0
 
 
 def record(dispatcher):
-    _pending[dispatcher] = _pending.get(dispatcher, 0) + 1
+    elapsed = _pending.get(dispatcher, 0) + 1
+    _pending[dispatcher] = elapsed
+    if dispatcher.slow_tick_deadline is not None and elapsed >= dispatcher.slow_tick_deadline:
+        flush(dispatcher)
 
 
 def pending_ticks(dispatcher):

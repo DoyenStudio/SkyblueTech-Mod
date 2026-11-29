@@ -1,4 +1,6 @@
 # coding=utf-8
+from math import ceil
+
 from ..core import slow_ticking
 from skybluetech_scripts.tooldelta.internal import GetServer
 from skybluetech_scripts.skybluetech.common.define import flags
@@ -255,3 +257,34 @@ class UpgradeControl(ItemUpgradeControl, SPControl):
             power_neg += POWER_NEGATIVE.get(upgrader, 0) * count
         self.SetSpeedRelative(speed_pos / speed_neg)
         self._power_cost_relative = power_pos / power_neg
+
+
+class BatchWorkControl(UpgradeControl):
+    """按 SPControl 的扣电顺序合并加工刻；子类在 FinishBatch 提交一次产出。"""
+
+    def GetEnergyTransferLimits(self, period_ticks):
+        self.handler.FlushSlowTicks()
+        return super(BatchWorkControl, self).GetEnergyTransferLimits(period_ticks)
+
+    def AdvanceWorkTicks(self, elapsed_ticks):
+        while elapsed_ticks and self.IsActive():
+            if self.ticks_left <= 0:
+                # 完工检查也扣一次电，然后在同一模拟刻开始下一批。
+                if not self.ProcessOnce():
+                    return
+                self.FinishBatch()
+                continue
+            steps = elapsed_ticks
+            if self.reduce_ticks > 0:
+                steps = min(steps, int(ceil(self.ticks_left / float(self.reduce_ticks))))
+            paid = self.PayWorkTicks(steps)
+            if not paid:
+                return
+            self.ticks_left -= paid * self.reduce_ticks
+            elapsed_ticks -= paid
+        if self.IsActive() and self.reduce_ticks > 0:
+            remaining = max(0, int(ceil(self.ticks_left / float(self.reduce_ticks))))
+            self.handler.LimitSlowTickDelay(remaining + 1)
+
+    def FinishBatch(self):
+        pass

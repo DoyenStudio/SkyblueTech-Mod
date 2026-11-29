@@ -127,7 +127,7 @@ class Element(object):
 
 
 class Input(Element):
-    def __init__(self, id, count=1, aux=0, is_tag=False):
+    def __init__(self, id, count=1, aux=-1, is_tag=False):
         # type: (str, float, int, bool) -> None
         Element.__init__(self, id, count, aux)
         self.is_tag = is_tag

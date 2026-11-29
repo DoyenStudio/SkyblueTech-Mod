@@ -66,7 +66,7 @@
             },
             "netease:block_entity": {
                 "movable": false,
-                "tick": true
+                "tick": false
             },
             "netease:custom_tips": {
                 "value": "\n§7可将多种金属混合烧制为合金。"

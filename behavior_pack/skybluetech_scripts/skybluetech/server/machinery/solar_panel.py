@@ -21,6 +21,7 @@ TCON = TransmitterConn(wire=True)
 @RegisterMachine
 class SolarPanel(GUIControl, ItemContainer, BaseGenerator):
     block_name = Machinery.SOLAR_PANEL
+    use_global_tick = True
     store_rf_max = STORE_RF_MAX
     energy_io_mode = (1, 1, 1, 1, 1, 1)
 

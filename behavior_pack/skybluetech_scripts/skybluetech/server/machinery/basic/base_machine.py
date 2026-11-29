@@ -24,6 +24,8 @@ class BaseMachine(object):
 
     block_name = ""  # type: str
     "方块 ID"
+    use_global_tick = False
+    "由服务器模拟 tick 派发 Ticking。启用时应同时关闭方块实体的 tick。"
     is_non_energy_machine = False
     "机器是否为非能源型机器"
     store_rf_max = 10000  # type: int

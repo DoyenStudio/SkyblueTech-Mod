@@ -1,4 +1,7 @@
 # coding=utf-8
+import traceback
+
+from mod_log import logger
 from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
 "机器实例的创建、查询、移除及缓存失效; 不注册游戏事件监听。"
 from skybluetech_scripts.skybluetech.common.define.facing import (
@@ -18,6 +21,8 @@ if 0 > 1:
 
 
 cached_machines = {}  # type: dict[tuple[int, int, int, int], BaseMachine]
+_global_tick_machines = {}  # type: dict[tuple[int, int, int, int], BaseMachine]
+_global_tick_snapshot = ()
 
 _invalidated_positions = set()  # type: set[tuple[int, int, int, int]]
 "本 tick 内被请求失效的机器坐标, tick 末统一派发。"
@@ -52,6 +57,22 @@ def _flush_invalidated_machine_caches():
         m = cached_machines.get(pos)
         if m is not None:
             m.handler.CallOnInvalidateCachesHandlers()
+
+
+def TickGlobalMachines():
+    # type: () -> None
+    global _global_tick_snapshot
+    if _global_tick_snapshot is None:
+        _global_tick_snapshot = tuple(_global_tick_machines.items())
+    for key, machine in _global_tick_snapshot:
+        # 前一台机器的回调可能已移除或替换当前位置的实例。
+        if _global_tick_machines.get(key) is not machine:
+            continue
+        try:
+            machine.handler.CallOnTickingHandlers()
+        except Exception:
+            logger.error("Global tick failed for %s at %s\n%s", machine.block_name,
+                         key, traceback.format_exc())
 
 
 def _get_machine(dimension, x, y, z, machine_cls):
@@ -109,21 +130,22 @@ def InvalidateNearbyCaches(dim, x, y, z):
 
 def PopMachine(dimension, x, y, z, machine_cls):
     # type: (int, int, int, int, type[BaseMachine]) -> BaseMachine
-    k = (dimension, x, y, z)
-    if k in cached_machines:
-        from ... import transferlib
-        transferlib.invalidate()
-        return cached_machines.pop(k)
-    else:
-        bdata = CF.CreateBlockEntityData(LEVEL_ID).GetBlockEntityData(dimension, (x, y, z))
-        if bdata is None:
-            raise RuntimeError("BlockEntityData load failed")
-        return machine_cls(dimension, x, y, z, bdata)
+    machine = PopMachineStrict(dimension, x, y, z)
+    if machine is not None:
+        return machine
+    bdata = CF.CreateBlockEntityData(LEVEL_ID).GetBlockEntityData(dimension, (x, y, z))
+    if bdata is None:
+        raise RuntimeError("BlockEntityData load failed")
+    return machine_cls(dimension, x, y, z, bdata)
 
 
 def PopMachineStrict(dimension, x, y, z):
     # type: (int, int, int, int) -> BaseMachine | None
-    machine = cached_machines.pop((dimension, x, y, z), None)
+    global _global_tick_snapshot
+    key = (dimension, x, y, z)
+    machine = cached_machines.pop(key, None)
+    if _global_tick_machines.pop(key, None) is not None:
+        _global_tick_snapshot = None
     if machine is not None:
         from ... import transferlib
         transferlib.invalidate()
@@ -133,13 +155,20 @@ def PopMachineStrict(dimension, x, y, z):
 def LoadMachine(dimension, x, y, z, machine_cls):
     # type: (int, int, int, int, type[BaseMachine]) -> BaseMachine
     "从方块实体数据创建并登记实例; 区块加载时替换该位置的旧缓存。"
+    global _global_tick_snapshot
     bdata = CF.CreateBlockEntityData(LEVEL_ID).GetBlockEntityData(dimension, (x, y, z))
     if bdata is None:
         raise RuntimeError(
             "BlockEntityData load failed in %d ~ %d %d %d" % (dimension, x, y, z)
         )
     machine = machine_cls(dimension, x, y, z, bdata)
-    cached_machines[(dimension, x, y, z)] = machine
+    key = (dimension, x, y, z)
+    cached_machines[key] = machine
+    if machine.use_global_tick:
+        _global_tick_machines[key] = machine
+        _global_tick_snapshot = None
+    elif _global_tick_machines.pop(key, None) is not None:
+        _global_tick_snapshot = None
     from ... import transferlib
     transferlib.prepare(machine)
     InvalidateNearbyCaches(dimension, x, y, z)

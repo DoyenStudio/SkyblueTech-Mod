@@ -21,6 +21,7 @@ from .core import RegisterMachine
 @RegisterMachine
 class Pump(UpgradeControl, GUIControl, MultiFluidContainer):
     block_name = Machinery.PUMP
+    use_global_tick = True
     store_rf_max = STORE_RF_MAX
     running_power = 20
     item_input_slots = (0,)

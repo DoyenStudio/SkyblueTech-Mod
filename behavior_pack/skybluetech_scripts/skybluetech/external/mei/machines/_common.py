@@ -251,7 +251,7 @@ def ChanceText(ingredient):  # type: (any) -> str or None
         return None
     percent = chance * 100
     text = ("%d" % int(round(percent))) if abs(percent - round(percent)) < 1e-6 else ("%.1f" % percent)
-    return "§7概率： §f%s%%" % text
+    return "§7概率： §f%s%%%%" % text
 
 
 def Kelvin(value):  # type: (float) -> str

@@ -3,10 +3,14 @@
 import traceback
 
 from mod_log import logger
-from skybluetech_scripts.tooldelta.general import ServerUninitCallback
+from mod.server import extraServerApi as serverApi
+from skybluetech_scripts.tooldelta.general import ServerInitCallback, ServerUninitCallback
+from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
+from ....common.events.misc.factory_settings import LowPerformanceModeRequest, LowPerformanceModeState
 
 
 INTERVAL = 5
+MODE_KEY = "skybluetech:low_performance_mode"
 enabled = True
 _pending = {}
 _phase = 0
@@ -60,6 +64,34 @@ def SetLowPerformanceMode(value):
         return
     _flush_all()
     enabled = bool(value)
+    LowPerformanceModeState(enabled).sendAll()
+
+
+@ServerInitCallback()
+def load_factory_mode():
+    global enabled
+    saved = CF.CreateExtraData(LEVEL_ID).GetExtraData(MODE_KEY)
+    enabled = True if saved is None else bool(saved)
+
+
+@LowPerformanceModeRequest.Listen()
+def on_factory_mode_request(event):
+    player_id = event.player_id
+    if player_id not in serverApi.GetPlayerList():
+        return
+    value = event.enabled
+    if type(value) is bool and value != enabled:
+        # 权限身份：0 访客，1 成员，2 操作员，3 自定义。
+        if player_id != serverApi.GetHostPlayerId() and CF.CreatePlayer(player_id).GetPlayerOperation() != 2:
+            CF.CreateMsg(LEVEL_ID).NotifyOneMessage(player_id, "蔚蓝科技： 仅房主或管理员可更改低性能模式")
+        elif CF.CreateExtraData(LEVEL_ID).SetExtraData(MODE_KEY, value, True):
+            SetLowPerformanceMode(value)
+            message = "蔚蓝科技： 工厂低性能模式已开启" if value else "蔚蓝科技： 工厂低性能模式已关闭"
+            CF.CreateGame(LEVEL_ID).SetNotifyMsg(message)
+            return
+        else:
+            CF.CreateMsg(LEVEL_ID).NotifyOneMessage(player_id, "蔚蓝科技： 工厂低性能模式设置保存失败")
+    LowPerformanceModeState(enabled).send(player_id)
 
 
 @ServerUninitCallback()

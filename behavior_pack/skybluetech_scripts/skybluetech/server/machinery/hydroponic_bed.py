@@ -50,21 +50,19 @@ class HydroponicBed(WorkRenderer, PowerControl, GUIControl, ItemContainer):
             else None
         )
         self.ticks = 0
-        self.handler.SubscribeOnTicking(self._hydroponic_bed_on_ticking)
+        self.handler.SubscribeOnSlowTicking(self._hydroponic_bed_on_ticking)
         self.handler.SubscribeOnSlotUpdate(self._hydroponic_bed_on_slot_update)
 
 
-    def _hydroponic_bed_on_ticking(self):
-        # type: () -> None
+    def _hydroponic_bed_on_ticking(self, elapsed_ticks):
         if self.IsActive():
-            self.ticks += 1
-            if self.ticks >= WORK_TICK_DELAY:
-                self.ticks = 0
-                if self.PowerEnough():
-                    if not self.take_water():
-                        return
-                    self.ReducePower()
-                    self.work_once()
+            self.ticks += elapsed_ticks
+        if self.ticks >= WORK_TICK_DELAY:
+            self.ticks -= WORK_TICK_DELAY
+            if self.PowerEnough() and self.take_water():
+                self.ReducePower()
+                self.work_once()
+        self.handler.LimitSlowTickDelay(WORK_TICK_DELAY - self.ticks)
 
     def IsValidInput(self, slot, item):
         # type: (int, Item) -> bool

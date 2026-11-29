@@ -70,28 +70,30 @@ class Charger(Processor, OperationListener):
         self.handler.UnsubscribeOnSlowTicking(self._processor_on_ticking)
         self.handler.UnsubscribeOnSlotUpdate(self._processor_on_slot_update)
         self.handler.SubscribeOnUnload(self._charger_on_unload)
-        self.handler.SubscribeOnTicking(self._charger_on_ticking)
+        self.handler.SubscribeOnSlowTicking(self._charger_on_ticking)
         self.handler.SubscribeOnSlotUpdate(self._charger_on_slot_update)
 
 
     def _charger_on_unload(self):
         block_sync.discard_block((self.dim, self.x, self.y, self.z))
 
-    def _charger_on_ticking(self):
+    def _charger_on_ticking(self, elapsed_ticks):
         if not self.charging:
-            Processor._processor_on_ticking(self)
+            Processor._processor_on_ticking(self, elapsed_ticks)
             return
         if self.IsActive():
-            self.t += 1
+            self.t += elapsed_ticks
             if self.t >= 5:
-                self.t = 0
+                self.t -= 5
                 self.charge_once()
+        self.handler.LimitSlowTickDelay(5 - self.t)
 
     def RefreshMode(self):
         "按槽位 0 的物品重新判定工作模式, 并同步停机旗与充能进度。"
         item = self.GetSlotItem(0, get_user_data=True)
         if IsChargeableItem(item):
             self.charging = True
+            self.handler.LimitSlowTickDelay(5 - self.t)
             self.charge_rf, self.charge_rf_max = GetCharge(item.userData)
             # 清掉配方残留: 否则会被 NO_RECIPE 卡住, 进度条也会显示上一次配方的旧进度
             if self.current_recipe is not None:

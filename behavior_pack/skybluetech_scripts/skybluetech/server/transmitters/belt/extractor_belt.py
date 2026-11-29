@@ -63,12 +63,15 @@ class ExtractorBelt(BaseMachine):
 
     def __init__(self, dim, x, y, z, block_entity_data):
         super(ExtractorBelt, self).__init__(dim, x, y, z, block_entity_data)
-        self.handler.SubscribeOnTicking(self._on_ticking)
+        self._ticks = (self.bdata[TICK_DATA_KEY] or 0) % EXTRACT_INTERVAL_TICKS
+        self.handler.SubscribeOnSlowTicking(self._on_ticking)
+        self.handler.LimitSlowTickDelay(EXTRACT_INTERVAL_TICKS - self._ticks)
 
-    def _on_ticking(self):
+    def _on_ticking(self, elapsed_ticks):
         pos = self.xyz
-        ticks = (self.bdata[TICK_DATA_KEY] or 0) + 1
-        self.bdata[TICK_DATA_KEY] = ticks % EXTRACT_INTERVAL_TICKS
+        ticks = self._ticks + elapsed_ticks
+        self._ticks = self.bdata[TICK_DATA_KEY] = ticks % EXTRACT_INTERVAL_TICKS
+        self.handler.LimitSlowTickDelay(EXTRACT_INTERVAL_TICKS - self._ticks)
         if ticks < EXTRACT_INTERVAL_TICKS:
             return
         if any(

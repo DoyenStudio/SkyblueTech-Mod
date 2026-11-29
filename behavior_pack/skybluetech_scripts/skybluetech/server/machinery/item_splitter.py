@@ -41,31 +41,30 @@ class ItemSplitter(OperationListener, UpgradeControl, GUIControl):
         super(ItemSplitter, self).__init__(dim, x, y, z, block_entity_data)
         self._cached_recorded_settings = None
         self._sending_items = True
-        self._ticking_t = 0
-        self.handler.SubscribeOnTicking(self._item_splitter_on_ticking)
+        self.handler.SubscribeOnPeriodicTicking(self._item_splitter_on_ticking, 5, first_tick=1)
         self.handler.SubscribeOnSlotUpdate(self._item_splitter_on_slot_update)
 
     def _item_splitter_on_ticking(self):
-        if self._sending_items and self._ticking_t % 5 == 0:
-            has_item = False
-            moved = False
-            for slot in self.item_input_slots:
-                item = self.GetSlotItem(slot)
-                if item is not None:
-                    has_item = True
-                else:
-                    continue
-                it = self.try_post_item_by_label(item)
-                if it is not None and it.id == item.id and it.count == item.count:
-                    continue
-                moved = True
-                self.SetSlotItem(slot, it)
-            # 状态灯: 空 = 缺少输入; 有物品但这一轮一件都没送出去 = 输出受阻
-            self.UpdateDeactiveFlag(flags.DEACTIVE_FLAG_NO_INPUT, not has_item)
-            self.UpdateDeactiveFlag(flags.DEACTIVE_FLAG_OUTPUT_FULL, has_item and not moved)
-            if not has_item:
-                self._sending_items = False
-        self._ticking_t += 1
+        if not self._sending_items:
+            return
+        has_item = False
+        moved = False
+        for slot in self.item_input_slots:
+            item = self.GetSlotItem(slot)
+            if item is not None:
+                has_item = True
+            else:
+                continue
+            it = self.try_post_item_by_label(item)
+            if it is not None and it.id == item.id and it.count == item.count:
+                continue
+            moved = True
+            self.SetSlotItem(slot, it)
+        # 状态灯: 空 = 缺少输入; 有物品但这一轮一件都没送出去 = 输出受阻
+        self.UpdateDeactiveFlag(flags.DEACTIVE_FLAG_NO_INPUT, not has_item)
+        self.UpdateDeactiveFlag(flags.DEACTIVE_FLAG_OUTPUT_FULL, has_item and not moved)
+        if not has_item:
+            self._sending_items = False
 
     def IsValidInput(self, slot, item):
         # type: (int, Item) -> bool

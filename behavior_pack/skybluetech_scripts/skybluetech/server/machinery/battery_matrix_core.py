@@ -29,6 +29,7 @@ class BatteryMatrixCore(BaseMachine):
         self.update_core_data()
         self._is_cleaning_slot = False
         self.handler.SubscribeOnDestroy(self._battery_matrix_core_on_destroy)
+        self.handler.SubscribeOnUnload(self.save_core_data)
 
     def _battery_matrix_core_on_destroy(self):
         self.save_core_data()
@@ -49,7 +50,8 @@ class BatteryMatrixCore(BaseMachine):
 
     def add_battery(self, battery):
         # type: (Item) -> bool
-        self.save_core_data()
+        if not self.save_core_data():
+            return False
         blocknbt = CF.CreateBlockInfo(LEVEL_ID).GetBlockEntityData(
             self.dim,
             (self.x, self.y, self.z),
@@ -62,17 +64,15 @@ class BatteryMatrixCore(BaseMachine):
             return False
         items.append(item_nbt.Item2INBT(battery))
         exData[K_ITEMS] = items
-        CF.CreateBlockInfo(LEVEL_ID).SetBlockEntityData(
-            self.dim,
-            (self.x, self.y, self.z),
-            blocknbt,
-        )
-        self.update_core_data()
+        if not CF.CreateBlockInfo(LEVEL_ID).SetBlockEntityData(self.dim, self.xyz, blocknbt):
+            return False
+        self.update_core_data(blocknbt)
         return True
 
     def pop_battery(self, index):
         # type: (int) -> Item | None
-        self.save_core_data()
+        if not self.save_core_data():
+            return None
         blocknbt = CF.CreateBlockInfo(LEVEL_ID).GetBlockEntityData(
             self.dim,
             (self.x, self.y, self.z),
@@ -81,20 +81,20 @@ class BatteryMatrixCore(BaseMachine):
             return None
         exData = blocknbt["exData"]
         items = exData.get(K_ITEMS, [])  # type: list[dict]
-        if index >= len(items) or index < 0:
-            return
+        if not 0 <= index < len(self.slots):
+            return None
+        index = self.slots[index].nbt_index
+        if index >= len(items):
+            return None
         item = item_nbt.INBT2Item(items.pop(index))
         if item.userData is not None:
             UpdateCharge(
                 item, GetCharge(item.userData)[0]
             )  # 刷新取出电池的能量叠加贴图
         exData[K_ITEMS] = items
-        CF.CreateBlockInfo(LEVEL_ID).SetBlockEntityData(
-            self.dim,
-            (self.x, self.y, self.z),
-            blocknbt,
-        )
-        self.update_core_data()
+        if not CF.CreateBlockInfo(LEVEL_ID).SetBlockEntityData(self.dim, self.xyz, blocknbt):
+            return None
+        self.update_core_data(blocknbt)
         return item
 
     def gen_update_event(self, first=False):
@@ -104,7 +104,6 @@ class BatteryMatrixCore(BaseMachine):
         )
 
     def core_tick(self):
-        # type: () -> None
         self.save_core_data()
 
     def calculate_core_store_rf(self):
@@ -113,46 +112,47 @@ class BatteryMatrixCore(BaseMachine):
     def calculate_core_store_rf_max(self):
         return sum(i.store_rf_max for i in self.slots)
 
-    def update_core_data(self):
-        self.slots = []
-        block_nbt = CF.CreateBlockInfo(LEVEL_ID).GetBlockEntityData(
-            self.dim,
-            (self.x, self.y, self.z),
-        )
+    def update_core_data(self, block_nbt=None):
         if block_nbt is None:
-            return
+            block_nbt = CF.CreateBlockInfo(LEVEL_ID).GetBlockEntityData(self.dim, self.xyz)
+            if block_nbt is None:
+                return
+        self.slots = []
         exData = block_nbt["exData"]
-        for item_inbt in exData.get(K_ITEMS, []):
+        for index, item_inbt in enumerate(exData.get(K_ITEMS, [])):
             item = item_nbt.INBT2Item(item_inbt)
             userdata = item.userData
             if userdata is None:
                 continue
-            self.slots.append(
-                BatterySlotAbstract.load_from_item_userdata(item.id, userdata)
-            )
+            battery = BatterySlotAbstract.load_from_item_userdata(item.id, userdata)
+            battery.nbt_index = index
+            self.slots.append(battery)
 
         from .. import transferlib
         transferlib.prepare_batteries(self)
 
     def save_core_data(self):
-        block_nbt = CF.CreateBlockInfo(LEVEL_ID).GetBlockEntityData(
-            self.dim,
-            (self.x, self.y, self.z),
-        )
+        # 仅缓存本次提交的槽号和 RF；其他方块实体字段以最新 NBT 为准。
+        changes = {s.nbt_index: (s, s.store_rf) for s in self.slots if s.is_changed()}
+        if not changes:
+            return True
+        blocks = CF.CreateBlockInfo(LEVEL_ID)
+        block_nbt = blocks.GetBlockEntityData(self.dim, self.xyz)
         if block_nbt is None:
-            return
-        exData = block_nbt["exData"]
-        for slot, item in enumerate(exData.get(K_ITEMS, [])):
-            userdata = item.get(item_nbt.INBTKey.USER_DATA, {})
-            bs = self.slots[slot]
-            if bs is None or not bs.is_changed():
-                continue
-            bs.save_to_item_userdata(userdata)
-        CF.CreateBlockInfo(LEVEL_ID).SetBlockEntityData(
-            self.dim,
-            (self.x, self.y, self.z),
-            block_nbt,
-        )
+            return False
+        items = block_nbt["exData"].get(K_ITEMS, [])
+        for index, (battery, charge) in changes.items():
+            if index >= len(items):
+                return False
+            userdata = items[index].get(item_nbt.INBTKey.USER_DATA)
+            if userdata is None:
+                return False
+            UpdateChargeNBT(battery.item_id, userdata, charge)
+        if not blocks.SetBlockEntityData(self.dim, self.xyz, block_nbt):
+            return False
+        for battery, charge in changes.values():
+            battery._orig_store_rf = charge
+        return True
 
     def add_energy(self, rf, from_overflow=False):
         # type: (int, bool) -> int

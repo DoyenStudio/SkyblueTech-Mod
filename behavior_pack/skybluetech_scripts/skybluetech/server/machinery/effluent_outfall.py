@@ -39,16 +39,18 @@ class EffluentOutfall(MultiFluidContainer):
         self._biome = self.bdata[K_BIOME]
         self._submerged = None
         self._water_recheck_ticks = 1
-        self._settlement_ticks = 0
         self.handler.SubscribeOnPlaced(self._on_placed)
         self.handler.SubscribeOnNeighborChanged(self._on_neighbor_changed)
-        self.handler.SubscribeOnTicking(self._on_tick)
+        self.handler.SubscribeOnSlowTicking(self._on_water_tick)
+        self.handler.LimitSlowTickDelay(self._water_recheck_ticks)
+        self.handler.SubscribeOnPeriodicTicking(self._discharge, EffluentOutfallRecipe.SETTLEMENT_TICKS)
 
     def _on_placed(self, _):
         self._refresh_water()
         TCON.block_placed(self)
 
     def _on_neighbor_changed(self, event):
+        self.handler.FlushSlowTicks()
         self._refresh_water()
         TCON.neighbor_block_changed(self, event)
 
@@ -56,6 +58,7 @@ class EffluentOutfall(MultiFluidContainer):
         self._submerged = self._has_enough_water()
         # 非相邻水格的变化也可能改变结果，达标后仍需定期复查。
         self._water_recheck_ticks = 1 if self._submerged is False else WATER_RECHECK_TICKS
+        self.handler.LimitSlowTickDelay(self._water_recheck_ticks)
         if self._submerged and self._biome is None:
             name = CF.CreateBiome(LEVEL_ID).GetBiomeName(self.xyz, self.dim)
             if name:
@@ -112,14 +115,13 @@ class EffluentOutfall(MultiFluidContainer):
             return slot in UNLIMITED_INLETS
         return slot == BUFFER
 
-    def _on_tick(self):
-        self._water_recheck_ticks -= 1
-        if not self._water_recheck_ticks:
+    def _on_water_tick(self, elapsed_ticks):
+        self._water_recheck_ticks -= elapsed_ticks
+        if self._water_recheck_ticks <= 0:
             self._check_and_break()
-        self._settlement_ticks += 1
-        if self._settlement_ticks < EffluentOutfallRecipe.SETTLEMENT_TICKS:
-            return
-        self._settlement_ticks = 0
+        self.handler.LimitSlowTickDelay(self._water_recheck_ticks)
+
+    def _discharge(self):
         if not self._submerged:
             return
         for slot in self.fluid_input_slots:

@@ -55,7 +55,6 @@ class TeslaPlant(OperationListener, PowerControl, GUIControl):
             raise ValueError("TeslaPlant BlockState None")
         self.layer = states["skybluetech:layer"]
         self.is_base_block = self.layer == 0
-        self._shock_ticks = 0
         if not self.is_base_block:
             self.energy_io_mode = (2, 2, 2, 2, 2, 2)
         else:
@@ -64,7 +63,8 @@ class TeslaPlant(OperationListener, PowerControl, GUIControl):
         self.handler.UnsubscribeOnClick(self._gui_control_on_click)
         self.handler.SubscribeOnClick(self._tesla_plant_on_click)
         self.handler.SubscribeOnPlaced(self._tesla_plant_on_placed)
-        self.handler.SubscribeOnTicking(self._tesla_plant_on_ticking)
+        if self.is_base_block:
+            self.handler.SubscribeOnPeriodicTicking(self._tesla_plant_on_ticking, int(SHOCK_INTERVAL * 20))
         self.handler.SubscribeOnDestroy(self._tesla_plant_on_destroy)
         self.handler.SubscribeOnUnload(self._tesla_plant_on_unload)
         self.handler.SubscribeOnSync(self._tesla_plant_on_sync)
@@ -172,12 +172,6 @@ class TeslaPlant(OperationListener, PowerControl, GUIControl):
         return True
 
     def _tesla_plant_on_ticking(self):
-        if not self.is_base_block:
-            return
-        self._shock_ticks += 1
-        if self._shock_ticks < int(SHOCK_INTERVAL * 20):
-            return
-        self._shock_ticks = 0
         if not self.PowerEnough() or not self.IsActive() or not self._structure_finished():
             return
         self.work_once()

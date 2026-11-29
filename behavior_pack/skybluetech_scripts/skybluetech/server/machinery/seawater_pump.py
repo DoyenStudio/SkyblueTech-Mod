@@ -54,9 +54,10 @@ class SeawaterPump(MultiblockPortBindings, OperationListener, GUIControl, MultiB
         water_count = int(max(0, min(
             WATER_SCAN_VOLUME, self.bdata[K_WATER_BLOCK_COUNT] or 0
         )))
+        self._water_count = water_count
         self._output_per_tick = get_output_per_tick(water_count)
         self.handler.SubscribeOnPlaced(self._seawater_pump_on_placed)
-        self.handler.SubscribeOnTicking(self._seawater_pump_on_ticking)
+        self.handler.SubscribeOnSlowTicking(self._seawater_pump_on_ticking)
         self.handler.SubscribeOnStructureChanged(self._seawater_pump_on_structure_changed)
         self.handler.SubscribeOnUnload(self._unbind_ports)
 
@@ -69,6 +70,7 @@ class SeawaterPump(MultiblockPortBindings, OperationListener, GUIControl, MultiB
             return False
         if mode == self.output_mode:
             return True
+        self.handler.FlushSlowTicks()
         if self.fluids[0].volume > 0:
             return False
         self.bdata[K_OUTPUT_MODE] = mode
@@ -100,24 +102,48 @@ class SeawaterPump(MultiblockPortBindings, OperationListener, GUIControl, MultiB
             )
         # 范围内最多 74420 格，显式转为 Python int 后再写入方块实体数据。
         water_count = int(max(0, min(WATER_SCAN_VOLUME, water_count)))
-        self.bdata[K_WATER_BLOCK_COUNT] = water_count
+        self._water_count = self.bdata[K_WATER_BLOCK_COUNT] = water_count
         self._output_per_tick = get_output_per_tick(water_count)
 
-    def _seawater_pump_on_ticking(self):
+    def GetEnergyTransferLimits(self, period_ticks):
+        self.handler.FlushSlowTicks()
+        return super(SeawaterPump, self).GetEnergyTransferLimits(period_ticks)
+
+    def AddPower(self, rf):
+        self.handler.FlushSlowTicks()
+        return super(SeawaterPump, self).AddPower(rf)
+
+    def GetFluidOutputSlotsForFace(self, relative_face):
+        self.handler.FlushSlowTicks()
+        return super(SeawaterPump, self).GetFluidOutputSlotsForFace(relative_face)
+
+    def on_player_interact_with_bucket(self, player_id, test=False):
+        self.handler.FlushSlowTicks()
+        return super(SeawaterPump, self).on_player_interact_with_bucket(player_id, test)
+
+    def _seawater_pump_on_ticking(self, elapsed_ticks):
         if not self.StructureFinished() or not self.IsActive():
             return
-        water_count = self.bdata[K_WATER_BLOCK_COUNT] or 0
-        if water_count < WATER_SCAN_VOLUME * MIN_WATER_RATIO:
+        if self._water_count < WATER_SCAN_VOLUME * MIN_WATER_RATIO:
             return
         tank = self.fluids[0]
         fluid_id = OUTPUT_MODE_FLUIDS[self.output_mode]
-        if tank.isFull() or tank.fluid_id not in (None, fluid_id) or self.store_rf < RUNNING_POWER:
+        if tank.isFull() or tank.fluid_id not in (None, fluid_id):
             return
-        # 达到最低水占比、储槽未满且电量充足时，固定消耗 80 RF。
-        self.ReducePower(RUNNING_POWER)
-        if self._output_per_tick > 0.0:
-            # OutputFluid 只填入剩余容量；返回的溢出量直接丢弃，不缓存补产。
-            self.OutputFluid(fluid_id, self._output_per_tick, 0, True)
+        ticks = min(elapsed_ticks, int(self.store_rf // RUNNING_POWER))
+        if ticks <= 0:
+            return
+        # 产率可能为小数；在局部变量中沿用逐刻浮点加法，避免临近满槽多扣一刻。
+        volume = tank.volume
+        capacity = tank.max_volume
+        for step in range(1, ticks + 1):
+            volume += min(self._output_per_tick, capacity - volume)
+            if volume >= capacity:
+                ticks = step
+                break
+        self.ReducePower(RUNNING_POWER * ticks)
+        if volume > tank.volume:
+            self.OutputFluid(fluid_id, volume - tank.volume, 0, True)
 
     def _seawater_pump_on_structure_changed(self, ok):
         # type: (bool) -> None

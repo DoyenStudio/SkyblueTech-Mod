@@ -66,30 +66,31 @@ class BatteryMatrix(
         self._last_output = 0
         self._sum_input = 0
         self._sum_output = 0
-        self._sum_power_t = 0
-        self.handler.SubscribeOnTicking(self._battery_matrix_on_ticking)
+        self._synced_stats = {}
+        self.handler.SubscribeOnSlowTicking(self._battery_matrix_on_ticking)
+        self.handler.SubscribeOnPeriodicTicking(self._sample_power, 20)
         self.handler.SubscribeOnClick(self._battery_matrix_on_click)
         self.handler.SubscribeOnSync(self._battery_matrix_on_sync)
         self.handler.SubscribeOnStructureChanged(self._battery_matrix_on_structure_changed)
         self.handler.SubscribeOnUnload(self._unbind_ports)
         self.CallSync()
 
-    def _battery_matrix_on_ticking(self):
-        active = self.IsActive() and self.StructureFinished()
-        if active:
-            self.get_core().core_tick()
-        self._sum_power_t += 1
-        if self._sum_power_t >= 20:
-            self._sum_input = self._last_input
-            self._sum_output = self._last_output
-            self._last_input = 0
-            self._last_output = 0
-            self._sum_power_t = 0
-            if active:
-                self.get_core().gen_update_event().sendMulti(
-                    self.ui_sync.GetPlayersInSync()
-                )
-            self.CallSync()
+    def _battery_matrix_on_ticking(self, elapsed_ticks):
+        if self.IsActive() and self.StructureFinished():
+            core = self.TryGetLoadedMachine(BatteryMatrixCore)
+            if core is not None:
+                core.core_tick()
+
+    def _sample_power(self):
+        self._sum_input = self._last_input
+        self._sum_output = self._last_output
+        self._last_input = 0
+        self._last_output = 0
+        if self.IsActive() and self.StructureFinished():
+            core = self.TryGetLoadedMachine(BatteryMatrixCore)
+            if core is not None:
+                core.gen_update_event().sendMulti(self.ui_sync.GetPlayersInSync())
+        self.CallSync()
 
     def _battery_matrix_on_click(self, event, extra_datas=None):
         # type: (ServerBlockUseEvent, dict | None) -> None
@@ -101,15 +102,17 @@ class BatteryMatrix(
         )
 
     def _battery_matrix_on_sync(self):
-        if self.StructureFinished():
-            # long 数据无法直接写入 BlockEntityData
-            self.bdata[K_STORE_RF] = float(self.get_core().calculate_core_store_rf())
-            self.bdata[K_RF_MAX] = float(self.get_core().calculate_core_store_rf_max())
-        else:
-            self.bdata[K_STORE_RF] = 0.0
-            self.bdata[K_RF_MAX] = 1.0
-        self.bdata[K_INPUT_POWER] = self._sum_input * 1.0 / 20
-        self.bdata[K_OUTPUT_POWER] = self._sum_output * 1.0 / 20
+        core = self.TryGetLoadedMachine(BatteryMatrixCore) if self.StructureFinished() else None
+        stats = {
+            K_STORE_RF: float(core.calculate_core_store_rf()) if core else 0.0,
+            K_RF_MAX: float(core.calculate_core_store_rf_max()) if core else 1.0,
+            K_INPUT_POWER: self._sum_input / 20.0,
+            K_OUTPUT_POWER: self._sum_output / 20.0,
+        }
+        for key, value in stats.items():
+            if self._synced_stats.get(key) != value:
+                self.bdata[key] = value
+                self._synced_stats[key] = value
 
 
     def _battery_matrix_on_structure_changed(self, ok):
@@ -183,7 +186,6 @@ class BatteryMatrix(
                 self.SetSlotItem(slot, None)
             else:
                 break
-        core.update_core_data()
         self.CallSync()
         core.gen_update_event().sendMulti(self.ui_sync.GetPlayersInSync())
 
@@ -197,7 +199,6 @@ class BatteryMatrix(
         core = self.get_core()
         if index >= len(core.slots) or index < 0:
             return
-        core.save_core_data()
         battery_item = core.pop_battery(index)
         if battery_item is None:
             return
@@ -205,7 +206,6 @@ class BatteryMatrix(
         if res is not None:
             # cannot happen
             GetServer().CreateEngineItemEntity(res.marshal(), self.dim, (self.x, self.y, self.z))
-        core.update_core_data()
         self.CallSync()
         core.gen_update_event().sendMulti(self.ui_sync.GetPlayersInSync())
 

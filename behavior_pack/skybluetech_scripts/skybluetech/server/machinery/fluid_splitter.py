@@ -48,20 +48,19 @@ class FluidSplitter(OperationListener, UpgradeControl, MultiFluidContainer, GUIC
         super(FluidSplitter, self).__init__(dim, x, y, z, block_entity_data)
         self._cached_recorded_settings = None
         self._sending_fluid = True
-        self._ticking_t = 0
-        self.handler.SubscribeOnTicking(self._fluid_splitter_on_ticking)
+        self.handler.SubscribeOnPeriodicTicking(self._fluid_splitter_on_ticking, 5, first_tick=1)
         self.handler.SubscribeOnAddedFluid(self._fluid_splitter_on_added_fluid)
 
     def _fluid_splitter_on_ticking(self):
-        if self._sending_fluid and self._ticking_t % 5 == 0:
-            sent = self.ready_try_post_fluid()
-            all_empty = all(i.volume <= 0 for i in self.fluids.values())
-            # 状态灯: 空 = 缺少输入; 有流体但这一轮一点都没送出去 = 输出受阻
-            self.UpdateDeactiveFlag(flags.DEACTIVE_FLAG_NO_INPUT, all_empty)
-            self.UpdateDeactiveFlag(flags.DEACTIVE_FLAG_OUTPUT_FULL, not all_empty and not sent)
-            if all_empty:
-                self._sending_fluid = False
-        self._ticking_t += 1
+        if not self._sending_fluid:
+            return
+        sent = self.ready_try_post_fluid()
+        all_empty = all(i.volume <= 0 for i in self.fluids.values())
+        # 状态灯: 空 = 缺少输入; 有流体但这一轮一点都没送出去 = 输出受阻
+        self.UpdateDeactiveFlag(flags.DEACTIVE_FLAG_NO_INPUT, all_empty)
+        self.UpdateDeactiveFlag(flags.DEACTIVE_FLAG_OUTPUT_FULL, not all_empty and not sent)
+        if all_empty:
+            self._sending_fluid = False
 
     def _fluid_splitter_on_added_fluid(self, slot, fluid_id, fluid_volume, is_final):
         # type: (int, str, float, bool) -> None

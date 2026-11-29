@@ -15,14 +15,14 @@ from ...common.machinery_def.electric_crafter import (
     K_RECIPE_PREVIEW,
     STORE_RF_MAX,
 )
-from .basic import GUIControl, UpgradeControl
+from .basic import BatchWorkControl, GUIControl
 from .core import RegisterMachine
 
 TEMPLATE_SLOT = 12
 
 
 @RegisterMachine
-class ElectricCrafter(UpgradeControl, GUIControl):
+class ElectricCrafter(BatchWorkControl, GUIControl):
     block_name = Machinery.ELECTRIC_CRAFTER
     use_global_tick = True
     origin_process_ticks = 60
@@ -43,22 +43,19 @@ class ElectricCrafter(UpgradeControl, GUIControl):
         super(ElectricCrafter, self).__init__(dim, x, y, z, block_entity_data)
         self.try_update_template()
         self.update_crafting_preview()
-        self.handler.SubscribeOnTicking(self._electric_crafter_on_ticking)
+        self.handler.SubscribeOnSlowTicking(self.AdvanceWorkTicks)
+        self.handler.LimitSlowTickDelay(1)
         self.handler.SubscribeOnSlotUpdate(self._electric_crafter_on_slot_update)
 
-    def _electric_crafter_on_ticking(self):
-        while self.IsActive():
-            if self.ProcessOnce():
-                self.run_once()
-                self.detect_next()
-            else:
-                break
+    def FinishBatch(self):
+        self.run_once()
+        self.detect_next()
 
 
     def IsValidInput(self, slot, item):
         # type: (int, Item) -> bool
         if self.InUpgradeSlot(slot):
-            return UpgradeControl.IsValidInput(self, slot, item)
+            return super(ElectricCrafter, self).IsValidInput(slot, item)
         if slot == TEMPLATE_SLOT:
             return item.id == CRAFTING_TEMPLATE
         return slot in self.item_input_slots and self.check_crafting_input_valid(slot, item)
@@ -116,22 +113,20 @@ class ElectricCrafter(UpgradeControl, GUIControl):
     def run_once(self, check_only=False):
         if self.template is None:
             return False
-        recipe_slots, res_items = get_slot_items_by_recipe(self.template)
         slotitems_new_count = {}  # type: dict[int, Item | None]
-        for i in range(9):
-            item = self.GetSlotItem(i)
-            rcp_slot = recipe_slots[i]
+        for i, rcp_slot in enumerate(self.rcp_items):
             if rcp_slot is None:
                 continue
+            item = self.GetSlotItem(i)
             if item is None:
                 return False
             if item.count < rcp_slot.count or item.id not in rcp_slot.item_ids:
                 return False
-            it_new = item.copy()
-            it_new.count -= rcp_slot.count
-            slotitems_new_count[i] = it_new if it_new.count > 0 else None
+            if not check_only:
+                item.count -= rcp_slot.count
+                slotitems_new_count[i] = item if item.count > 0 else None
         output_items = [
-            Item(out.item_id, out.aux_value, out.count) for out in self.template.result
+            Item(out.item_id, out.aux_value, out.count) for out in self.res_items
         ]
         if not self.CanOutputItems(output_items):
             self.SetDeactiveFlag(flags.DEACTIVE_FLAG_OUTPUT_FULL)
@@ -148,23 +143,25 @@ class ElectricCrafter(UpgradeControl, GUIControl):
         if self.template is None:
             return
         slotitems = {}  # type: dict[int, tuple[Item | None, RecipeInput]]
-        rcpitems, _ = get_slot_items_by_recipe(self.template)
-        for slot, rcp_input in enumerate(rcpitems):
+        changed = {}
+        for slot, rcp_input in enumerate(self.rcp_items):
             if rcp_input is None:
                 continue
             slotitems[slot] = (self.GetSlotItem(slot), rcp_input)
-        for slot, (item, rcp_input) in slotitems.copy().items():
+        for slot, (item, rcp_input) in slotitems.items():
             if item is not None:
                 continue
-            for _item, _rcp_input in slotitems.copy().values():
+            for donor_slot, (_item, _rcp_input) in slotitems.items():
                 if _rcp_input != rcp_input or _item is None or _item.count <= 1:
                     continue
                 _item.count -= 1
                 item_copy = _item.copy()
                 item_copy.count = 1
                 slotitems[slot] = (item_copy, rcp_input)
-        for slot, (item, _) in slotitems.items():
-            self.SetSlotItem(slot, item)
+                changed[slot] = item_copy
+                changed[donor_slot] = _item
+                break
+        self.SetSlotItems(changed)
 
     def update_crafting_preview(self):
         """把样板要求的物品写进方块实体数据, 客户端每帧读取渲染。

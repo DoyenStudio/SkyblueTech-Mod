@@ -43,23 +43,19 @@ class RedstonefluxBrake(OperationListener, GUIControl, BasePowerProvider, BaseCl
         if not self._enabled:
             self.power_avg = 0
             self.bdata[K_POWER_AVG] = 0
-        self.t = 0
         ExecLater(0, self.update_stat)
         self.handler.UnsubscribeOnClick(self._gui_control_on_click)
-        self.handler.SubscribeOnTicking(self._redstoneflux_brake_on_ticking)
+        self.handler.SubscribeOnPeriodicTicking(self._redstoneflux_brake_on_ticking, 20)
         self.handler.SubscribeOnClick(self._redstoneflux_brake_on_click)
         self.handler.SubscribeOnNeighborChanged(self._redstoneflux_brake_on_neighbor_changed)
         self.handler.SubscribeOnBlockRedstoneStrengthChanged(self._redstoneflux_brake_on_block_redstone_strength_changed)
 
     def _redstoneflux_brake_on_ticking(self):
-        self.t += 1
-        if self.t >= 20:
-            self.t = 0
-            if self.enabled:
-                self.power_avg = sum(i.power_through_avg for i in self.get_networks())
-            else:
-                self.power_avg = 0
-            self.bdata[K_POWER_AVG] = self.power_avg
+        if self.enabled:
+            self.power_avg = sum(i.power_through_avg for i in self.get_networks())
+        else:
+            self.power_avg = 0
+        self.bdata[K_POWER_AVG] = self.power_avg
 
     def _redstoneflux_brake_on_click(self, event, extra_datas=None):
         # type: (ServerBlockUseEvent, dict | None) -> None

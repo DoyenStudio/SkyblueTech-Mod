@@ -125,22 +125,17 @@ class DistillationChamber(ItemContainer, GUIControl, MultiFluidContainer, HeatCt
         consume = plan.feed_volume
         produce = plan.output_volumes[0]
         heat_cost = plan.heat_cost
-        if rcp.max_temperature == rcp.fit_temperature:
-            # 把槽位即将清零的微尾一并结算，不能只清掉原料而漏发产物。
-            if in_fluid.volume - consume <= FLUID_VOLUME_EPSILON:
-                consume = in_fluid.volume
-            produce = consume * (float(rcp.produce) / rcp.consume)
+        # 最后一份按当前温度的实际收率结算，包括槽位即将清零的微量余料。
+        if in_fluid.volume - consume <= FLUID_VOLUME_EPSILON:
+            consume = in_fluid.volume
+            produce = consume * (produce / plan.feed_volume)
             heat_cost = produce * rcp.heat_per_produce
+        if rcp.max_temperature == rcp.fit_temperature:
             available_heat = self.heat_value - self.heat_capacity * rcp.min_temperature
-            if out_fluid.volume + produce <= FLUID_VOLUME_EPSILON or heat_cost > available_heat:
+            if heat_cost > available_heat:
                 return flags.DEACTIVE_FLAG_NO_RECIPE
-        else:
-            # Fractional feed (e.g. 0.1 mB/t steam) must not strand its final tick
-            # because repeated subtraction rounded a few ulps below the requirement.
-            tolerance = min(1e-9, consume * 1e-9)
-            if in_fluid.volume < consume - tolerance:
-                return flags.DEACTIVE_FLAG_NO_INPUT
-            consume = min(consume, in_fluid.volume)
+        if out_fluid.volume + produce <= FLUID_VOLUME_EPSILON:
+            return flags.DEACTIVE_FLAG_NO_RECIPE
         if out_fluid.fluid_id not in (None, rcp.produce_matter):
             return flags.DEACTIVE_FLAG_FLUID_NOT_MATCH
         if out_fluid.max_volume - out_fluid.volume < produce:

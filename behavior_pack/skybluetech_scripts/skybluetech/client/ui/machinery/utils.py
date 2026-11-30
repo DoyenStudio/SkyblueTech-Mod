@@ -68,6 +68,8 @@ def FormatFluidVolume(vol, b_formatter="%.2f %s", mb_formatter="%.0f %s"):
         return "无限"
     elif vol >= 10000:
         return b_formatter % (float(vol) / 1000, "B")
+    elif 0 < vol < 1 and mb_formatter == "%.0f %s":
+        return "<1 mB"
     else:
         return mb_formatter % (vol, "mB")
 

@@ -102,16 +102,25 @@ class GeoThermalGenerator(
         f0, f1 = self.fluids[0], self.fluids[1]
         if f0.fluid_id == LAVA_ID and f0.volume >= ONCE_LAVA_REDUCE_VOLUME:
             f0.volume -= ONCE_LAVA_REDUCE_VOLUME
+            reduced_water = False
             if f1.fluid_id == WATER_ID and f1.volume >= ONCE_WATER_REDUCE_VOLUME:
                 f1.volume -= ONCE_WATER_REDUCE_VOLUME
+                reduced_water = True
                 self.SetOutputPower(GENERATED_POWER_WITH_WATER)
             else:
                 self.SetOutputPower(ORIGIN_GENERATED_POWER)
             self.burn_ticks = ONCE_BURNING_TICKS
+            if self.HasDeactiveFlag(flags.DEACTIVE_FLAG_NO_INPUT):
+                self.UnsetDeactiveFlag(flags.DEACTIVE_FLAG_NO_INPUT)
             if random.random() > 0.9:
                 rest = self.OutputItem(Item(Dusts.OBSIDIAN))
                 if rest is not None:
                     self.SetDeactiveFlag(flags.DEACTIVE_FLAG_OUTPUT_FULL)
+            if reduced_water:
+                self._on_reduced_fluid(0, LAVA_ID, ONCE_LAVA_REDUCE_VOLUME, False)
+                self._on_reduced_fluid(1, WATER_ID, ONCE_WATER_REDUCE_VOLUME, True)
+            else:
+                self._on_reduced_fluid(0, LAVA_ID, ONCE_LAVA_REDUCE_VOLUME, True)
             return True
         return False
 

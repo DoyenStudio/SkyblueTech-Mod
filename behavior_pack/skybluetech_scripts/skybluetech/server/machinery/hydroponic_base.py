@@ -52,9 +52,16 @@ class HydroponicBase(GUIControl, MultiFluidContainer, ItemUpgradeControl):
 
     def TakeWater(self, volume):
         # type: (float) -> None
-        self.fluids[0].volume -= volume
-        if self.fluids[0].volume <= 0:
-            self.fluids[0].fluid_id = None
+        fluid = self.fluids[0]
+        fluid_id = fluid.fluid_id
+        orig_volume = fluid.volume
+        if fluid_id is None or volume <= 0 or orig_volume <= 0:
+            return
+        taken = min(orig_volume, volume)
+        fluid.volume = orig_volume - taken
+        if fluid.volume <= 0:
+            fluid.fluid_id = None
+        self._on_reduced_fluid(0, fluid_id, taken, True)
 
     def GetWaterVolume(self):
         # type: () -> float

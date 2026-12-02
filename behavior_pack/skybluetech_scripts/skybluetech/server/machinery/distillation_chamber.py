@@ -140,8 +140,11 @@ class DistillationChamber(ItemContainer, GUIControl, MultiFluidContainer, HeatCt
             return flags.DEACTIVE_FLAG_FLUID_NOT_MATCH
         if out_fluid.max_volume - out_fluid.volume < produce:
             return flags.DEACTIVE_FLAG_FLUID_FULL
+        input_fluid_id = in_fluid.fluid_id
         in_fluid.volume -= consume
         self._produce_accum += produce
-        self.OutputFluid(rcp.produce_matter, produce, 1, True)
         self.heat_value -= heat_cost
+        self.OutputFluid(rcp.produce_matter, produce, 1, True)
+        if consume > 0:
+            self._on_reduced_fluid(0, input_fluid_id, consume, True)
         return 0

@@ -122,8 +122,9 @@ class FluidSplitter(OperationListener, UpgradeControl, MultiFluidContainer, GUIC
                 else:
                     _, rest = PushFluidToFluidContainer(ap, fluid_id, offered)
                     moved = offered - rest
-                    if source_slot is not None and moved:
+                    if source_slot is not None and moved > 0:
                         self.fluids[source_slot].volume -= moved
+                        self._on_reduced_fluid(source_slot, fluid_id, moved, True)
                 fluid_volume -= moved
                 budget -= moved
                 if fluid_volume <= 0 or budget <= 0:

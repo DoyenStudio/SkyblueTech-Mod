@@ -25,7 +25,7 @@ class MagmaFurnace(Processor, MultiFluidContainer):
     recipes = Recipes
     origin_process_ticks = 20 * 8  # 8s
     item_input_slots = (0,)
-    item_output_slots = (1,)
+    item_output_slots = ()
     fluid_slot_max_volumes = {0: MAX_FLUID_VOLUME}
     fluid_output_slots = (0,)
     upgrade_slot_start = 1

@@ -17,6 +17,7 @@ from skybluetech_scripts.tooldelta.events.server import (
     ChunkLoadedServerEvent,
     EntityPlaceBlockAfterServerEvent,
     OnSimTickServerEvent,
+    ServerPlaceBlockEntityEvent,
 )
 from skybluetech_scripts.tooldelta.events.service import EventListenerService
 from skybluetech_scripts.tooldelta.extensions.typing import Generic, TypeVar
@@ -81,8 +82,11 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
         self.container_nodes_pool = {}  # type: dict[tuple[int, tuple[int, int, int]], ContainerNode[_NT]]
         self.access_points_pool = {}  # type: dict[tuple[int, int, int, int, int], _APT] # (dim, x, y, z, access_facing)
         self.nodes_pool = {}  # type: dict[int, WeakValueDictionary[tuple[int, int, int], _NT]]
+        self._batch_removed_nodes = set()  # type: set[tuple[int, tuple[int, int, int]]]
+        self._placed_dedup_tick = -1
+        self._placed_dedup = set()  # type: set[tuple[int, int, int, int, str]]
         self.enable_listeners()
-        self._instances[self.__module__] = self
+        self._instances[network_cls.__module__ + "." + network_cls.__name__] = self
         self._tick_counter = 0
 
     def GetContainerNode(self, dim, x, y, z, exists=None, enable_cache=True):
@@ -546,6 +550,69 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
             self.nodes_pool.get(network.dim, {}).pop(node, None)
         self.networks_pool.discard(network)
 
+    def _get_batch_removed_nodes(self):
+        nodes = getattr(self, "_batch_removed_nodes", None)
+        if nodes is None:
+            nodes = set()
+            self._batch_removed_nodes = nodes
+        return nodes
+
+    def mark_batch_removed(self, dim, positions):
+        # type: (int, typing.Iterable[tuple[int, int, int]]) -> None
+        "标记由动态结构等批量移除的坐标，避免同网多根管线同 tick 移除时重复报空网错误。"
+        batch_nodes = self._get_batch_removed_nodes()
+        for pos in positions:
+            batch_nodes.add((dim, (int(pos[0]), int(pos[1]), int(pos[2]))))
+
+    def on_block_restored(self, dim, x, y, z, block_name):
+        # type: (int, int, int, int, str) -> None
+        "供脚本（如动态结构落格）通过 SetBlockNew 放回方块后主动同步管线连接与网络。"
+        self._get_batch_removed_nodes().discard((dim, (x, y, z)))
+        if self.transmitter_check_func(block_name):
+            states = {}  # type: dict[str, bool]
+            for facing, (dx, dy, dz) in enumerate(NEIGHBOR_BLOCKS_ENUM):
+                neighbor_pos = (x + dx, y + dy, z + dz)
+                old_network = self.GetNetworkByTransmitter(
+                    dim,
+                    x + dx,
+                    y + dy,
+                    z + dz,
+                    force_use_cached=True,
+                )
+                if old_network is not None:
+                    self.delete_network(old_network)
+                facing_en = FACING_EN[facing]
+                facing_key = "skybluetech:connection_" + facing_en
+                bname = (CF.CreateBlockInfo(LEVEL_ID).GetBlockNew(
+                    neighbor_pos, dim,
+                ) or {}).get("name")
+                if bname is None:
+                    states[facing_key] = False
+                    continue
+                if bname == block_name:
+                    states[facing_key] = True
+                    continue
+                states[facing_key] = self.transmittable_block_check_func(
+                    bname, dim, neighbor_pos, OPPOSITE_FACING[facing],
+                )
+                if states[facing_key] and self.extract_on_place_func is not None:
+                    states["skybluetech:cable_io_" + facing_en] = self.extract_on_place_func(bname)
+            _block_states = CF.CreateBlockState(LEVEL_ID).GetBlockStates((x, y, z), dim)
+            if _block_states is not None:
+                _block_states.update(states)
+                CF.CreateBlockState(LEVEL_ID).SetBlockStates((x, y, z), _block_states, dim)
+            self.connect_around_placed(dim, x, y, z, block_name)
+            network = self.GetNetworkByTransmitter(dim, x, y, z, disable_cache=True)
+            if network is not None:
+                self.apply_network_to_pool(network)
+        elif self.transmittable_block_check_func(block_name, dim, (x, y, z)):
+            self.connect_around_placed(dim, x, y, z, block_name)
+            ExecLater(
+                0,
+                lambda: self.on_transmittable_block_placed_later(dim, x, y, z),
+            )
+            self.clean_container_networks(dim, x, y, z, on_block_placed=True)
+
     def clean_node(self, dim, x, y, z):
         """
         清理一个管线节点的数据。
@@ -556,12 +623,16 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
             y (int): y
             z (int): z
         """
+        batch_key = (dim, (x, y, z))
+        batch_nodes = self._get_batch_removed_nodes()
+        is_batch = batch_key in batch_nodes
+        batch_nodes.discard(batch_key)
         network = self.nodes_pool.get(dim, {}).get((x, y, z), None)
         if network is None:
             network = self.GetNetworkByTransmitter(dim, x, y, z, force_use_cached=True)
         if network is not None:
             self.delete_network(network)
-        else:
+        elif not is_batch:
             print("[Error] can't delete network by transmitter", (x, y, z))
         tmp_set = set()
         for dx, dy, dz in DXYZ_FACING:
@@ -829,76 +900,47 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
                 (network.dim, ap.target_pos), ContainerNode()
             ).set_face(OPPOSITE_FACING[ap.access_facing], ap.io_mode, network)
 
+    def _claim_placed_once(self, dim, x, y, z, block_name):
+        # type: (int, int, int, int, str) -> bool
+        "同 tick 内对同一坐标同名方块的放置事件去重（避免手放自定义方块实体双触发）。"
+        tick = getattr(self, "_tick_counter", 0)
+        if getattr(self, "_placed_dedup_tick", -1) != tick:
+            self._placed_dedup_tick = tick
+            self._placed_dedup = set()
+        key = (dim, x, y, z, block_name)
+        if key in self._placed_dedup:
+            return False
+        self._placed_dedup.add(key)
+        return True
+
+    def _clear_placed_dedup(self, dim, x, y, z, block_name):
+        dedup = getattr(self, "_placed_dedup", None)
+        if dedup:
+            dedup.discard((dim, x, y, z, block_name))
+
+    @EventListenerService.Listen(ServerPlaceBlockEntityEvent, priority=-1)
+    def onBlockEntityPlaced(self, event):
+        # type: (ServerPlaceBlockEntityEvent) -> None
+        if not self._claim_placed_once(
+            event.dimension, event.posX, event.posY, event.posZ, event.blockName
+        ):
+            return
+        self.on_block_restored(
+            event.dimension, event.posX, event.posY, event.posZ, event.blockName
+        )
+
     @EventListenerService.Listen(EntityPlaceBlockAfterServerEvent)
     def onBlockPlaced(self, event):
         # type: (EntityPlaceBlockAfterServerEvent) -> None
-        if self.transmitter_check_func(event.fullName):
-            states = {}  # type: dict[str, bool]
-            for facing, (dx, dy, dz) in enumerate(NEIGHBOR_BLOCKS_ENUM):
-                neighbor_pos = (event.x + dx, event.y + dy, event.z + dz)
-                old_network = self.GetNetworkByTransmitter(
-                    event.dimensionId,
-                    event.x + dx,
-                    event.y + dy,
-                    event.z + dz,
-                    force_use_cached=True,
-                )
-                if old_network is not None:
-                    self.delete_network(old_network)
-                facing_en = FACING_EN[facing]
-                facing_key = "skybluetech:connection_" + facing_en
-                bname = (CF.CreateBlockInfo(LEVEL_ID).GetBlockNew(
-                    neighbor_pos, event.dimensionId,
-                ) or {}).get("name")
-                if bname is None:
-                    continue
-                if bname == event.fullName:
-                    states[facing_key] = True
-                    continue
-                states[facing_key] = self.transmittable_block_check_func(
-                    bname, event.dimensionId, neighbor_pos, OPPOSITE_FACING[facing],
-                )
-                if states[facing_key] and self.extract_on_place_func is not None:
-                    states["skybluetech:cable_io_" + facing_en] = self.extract_on_place_func(bname)
-            _block_states = CF.CreateBlockState(LEVEL_ID).GetBlockStates(
-                (event.x, event.y, event.z),
-                event.dimensionId,
-            )
-            if _block_states is not None:
-                _block_states.update(states)
-                CF.CreateBlockState(LEVEL_ID).SetBlockStates(
-                    (event.x, event.y, event.z),
-                    _block_states,
-                    event.dimensionId,
-                )
-            # self.clean_access_point(event.dimensionId, event.x, event.y, event.z)
-            # 不再需要, 直接覆盖即可
-            # 相邻管道朝向本方块的那一面也要点亮, 两侧的连接状态必须对称
-            self.connect_around_placed(
-                event.dimensionId, event.x, event.y, event.z, event.fullName
-            )
-            network = self.GetNetworkByTransmitter(
-                event.dimensionId, event.x, event.y, event.z, disable_cache=True
-            )
-            if network is not None:
-                self.apply_network_to_pool(network)
-        elif self.transmittable_block_check_func(
-            event.fullName, event.dimensionId, (event.x, event.y, event.z)
+        # 自定义管线与自定义机器均由 ServerPlaceBlockEntityEvent 统一处理；
+        # 此处为原版容器（箱子/漏斗/熔炉等非自定义方块实体）提供兜底，并做同 tick 去重。
+        if not self._claim_placed_once(
+            event.dimensionId, event.x, event.y, event.z, event.fullName
         ):
-            # 机器放置: 先点亮相邻管线朝向它的面, 再让机器索取一次资源, 最后
-            # 重建网络 (顺序反了的话 BFS 读到的还是旧 state)
-            self.connect_around_placed(
-                event.dimensionId, event.x, event.y, event.z, event.fullName
-            )
-            ExecLater(
-                0,
-                lambda: self.on_transmittable_block_placed_later(
-                    event.dimensionId, event.x, event.y, event.z
-                ),
-            )
-            self.clean_container_networks(
-                event.dimensionId, event.x, event.y, event.z, on_block_placed=True
-            )
+            return
+        self.on_block_restored(
+            event.dimensionId, event.x, event.y, event.z, event.fullName
+        )
 
     @EventListenerService.Listen(BlockNeighborChangedServerEvent)
     def onNeighbourBlockChanged(self, event):
@@ -960,6 +1002,7 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
     @Delay(0)  # 等待下一 tick, 此时才能保证此处方块为空
     def onBlockRemoved(self, event):
         # type: (BlockRemoveServerEvent) ->  None
+        self._clear_placed_dedup(event.dimension, event.x, event.y, event.z, event.fullName)
         # NOTE: BlockRemove 的同步回调期间该位置仍读到原方块 (便于最后一刻读取
         # 方块数据), 因此清理必须延迟到下一 tick; 但玩家可能在这 1t 内原地重放
         # 同类方块 (快速拆+放), 此时放置事件已经完成了正确的清理与重建, 若不加

@@ -1,0 +1,102 @@
+{
+    "format_version": "1.21.70",
+    "minecraft:block": {
+        "description": {
+            "identifier": "skybluetech:fluid_avg_splitter",
+            "category": "skybluetech",
+            "states": {
+                "skybluetech:connection_down": [false, true],
+                "skybluetech:connection_up": [false, true],
+                "skybluetech:connection_north": [false, true],
+                "skybluetech:connection_south": [false, true],
+                "skybluetech:connection_west": [false, true],
+                "skybluetech:connection_east": [false, true],
+                "skybluetech:extraction_down": [false, true],
+                "skybluetech:extraction_up": [false, true],
+                "skybluetech:extraction_north": [false, true],
+                "skybluetech:extraction_south": [false, true],
+                "skybluetech:extraction_west": [false, true],
+                "skybluetech:extraction_east": [false, true]
+            }
+        },
+        "components": {
+            "minecraft:geometry": {
+                "identifier": "geometry.skybluetech.fluid_avg_splitter",
+                "bone_visibility": {
+                    "connection_down": "q.block_state('skybluetech:connection_down')",
+                    "connection_up": "q.block_state('skybluetech:connection_up')",
+                    "connection_north": "q.block_state('skybluetech:connection_north')",
+                    "connection_south": "q.block_state('skybluetech:connection_south')",
+                    "connection_west": "q.block_state('skybluetech:connection_west')",
+                    "connection_east": "q.block_state('skybluetech:connection_east')",
+                    "extraction_down": "q.block_state('skybluetech:connection_down') && q.block_state('skybluetech:extraction_down')",
+                    "extraction_up": "q.block_state('skybluetech:connection_up') && q.block_state('skybluetech:extraction_up')",
+                    "extraction_north": "q.block_state('skybluetech:connection_north') && q.block_state('skybluetech:extraction_north')",
+                    "extraction_south": "q.block_state('skybluetech:connection_south') && q.block_state('skybluetech:extraction_south')",
+                    "extraction_west": "q.block_state('skybluetech:connection_west') && q.block_state('skybluetech:extraction_west')",
+                    "extraction_east": "q.block_state('skybluetech:connection_east') && q.block_state('skybluetech:extraction_east')"
+                }
+            },
+            "minecraft:material_instances": {
+                "*": {
+                    "texture": "skybluetech:fluid_avg_splitter",
+                    "render_method": "opaque"
+                }
+            },
+            "minecraft:item_visual": {
+                "geometry": "geometry.skybluetech.fluid_avg_splitter_item",
+                "material_instances": {
+                    "*": {
+                        "texture": "skybluetech:fluid_avg_splitter",
+                        "render_method": "opaque"
+                    }
+                }
+            },
+            "minecraft:liquid_detection": {
+                "detection_rules": [
+                    {
+                        "liquid_type": "water",
+                        "can_contain_liquid": true,
+                        "on_liquid_touches": "no_reaction"
+                    }
+                ]
+            },
+            "minecraft:light_dampening": 0,
+            "minecraft:destructible_by_mining": {
+                "seconds_to_destroy": 2.5
+            },
+            "netease:tier": {
+                "destroy_special": true,
+                "digger": "pickaxe",
+                "level": 1
+            },
+            "netease:aabb": {
+                "collision": {
+                    "min": [0.25, 0.25, 0.25],
+                    "max": [0.75, 0.75, 0.75]
+                },
+                "clip": {
+                    "min": [0.25, 0.25, 0.25],
+                    "max": [0.75, 0.75, 0.75]
+                }
+            },
+            "netease:block_entity": {
+                "tick": false,
+                "client_tick": false,
+                "movable": false
+            },
+            "netease:listen_block_remove": {
+                "value": true
+            },
+            "netease:neighborchanged_sendto_script": {
+                "value": true
+            },
+            "netease:custom_tips": {
+                "value": "\n§7将输入的流体§f均分§7给其它抽取模式的管道。"
+            },
+            "tag:piston_denier": {},
+            "tag:skybluetech_machine": {},
+            "tag:skybluetech_fluid_container": {}
+        }
+    }
+}

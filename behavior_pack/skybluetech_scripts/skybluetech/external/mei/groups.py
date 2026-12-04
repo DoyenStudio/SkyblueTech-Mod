@@ -107,7 +107,7 @@ OWN = (
     ("skybluetech:group.machinery_energy", "itemGroup.skybluetech.machinery_energy", _ids(
         "charger", "creative_power_acceptor", "redstoneflux_brake", "rf_repeater_plant")),
     ("skybluetech:group.machinery_logistics", "itemGroup.skybluetech.machinery_logistics", _ids(
-        "item_splitter", "item_spreader", "fluid_splitter")),
+        "item_splitter", "item_spreader", "fluid_splitter", "fluid_avg_splitter")),
     ("skybluetech:group.machinery_source_extraction", "itemGroup.skybluetech.machinery_source_extraction", _ids(
         "air_compressor", "digger", "farming_station", "forester", "mini_miner", "pump")),
     ("skybluetech:group.machinery_generator", "itemGroup.skybluetech.machinery_generator", _ids(

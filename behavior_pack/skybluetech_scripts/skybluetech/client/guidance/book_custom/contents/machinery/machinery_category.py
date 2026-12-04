@@ -574,6 +574,12 @@ machinery_logistics_toc = _split_toc(
         None,
         machinery_logistics.item_spreader,
     ),
+    TOCPageSection(
+        id_enum.Machinery.FLUID_AVG_SPLITTER,
+        0,
+        None,
+        machinery_logistics.fluid_avg_splitter,
+    ),
 )
 
 machinery_toc = PageGroup(

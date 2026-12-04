@@ -1335,6 +1335,9 @@
             "west": "skybluetech:frame"
         }
     },
+    "skybluetech:fluid_avg_splitter": {
+        "sound": "iron"
+    },
     "skybluetech:fluid_splitter": {
         "textures": {
             "down": "skybluetech:fluid_splitter_bottom",

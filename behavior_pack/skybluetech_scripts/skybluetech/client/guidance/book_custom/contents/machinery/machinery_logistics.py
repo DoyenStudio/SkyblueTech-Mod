@@ -1,11 +1,24 @@
 # coding=utf-8
 from skybluetech_scripts.skybluetech.common.define import id_enum
+from skybluetech_scripts.skybluetech.client.ui.recipe_checker import CheckRecipe
 
 from ...define import (
     MachineryWorkstationRecipePage,
     PageGroup,
     TextPage,
     UnfinishedItemName,
+)
+
+fluid_avg_splitter = PageGroup(
+    "fluid_avg_splitter_description",
+    [
+        TextPage(
+            UnfinishedItemName(id_enum.Machinery.FLUID_AVG_SPLITTER),
+            '流体均分阀可以<text color="§1" t="均分">输入的流体到接出的多条管道中。\n\n将一条管道直连到均分阀作为<text color="§9" t="供液管道">； 再将剩下的管道连接到均分阀并用<link id="wrench" text="管道扳手">调整为<text color="§c" t="抽取模式">， 就可以实现流体 2~5 分流了。\n\n均分阀本身可以存储 (2000+2000*6)mB 流体。',
+            hyperlink_cbs={"wrench": lambda _: CheckRecipe(id_enum.TRANSMITTER_WRENCH)},
+        ),
+        MachineryWorkstationRecipePage(id_enum.Machinery.FLUID_AVG_SPLITTER),
+    ],
 )
 
 fluid_splitter = PageGroup(

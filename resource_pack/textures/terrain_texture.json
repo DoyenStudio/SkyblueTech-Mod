@@ -118,6 +118,9 @@
         "skybluetech:effluent_outfall": {
             "textures": "textures/models/effluent_outfall_texture"
         },
+        "skybluetech:fluid_avg_splitter": {
+            "textures": "textures/models/fluid_avg_splitter_texture"
+        },
         "skybluetech:air_vent": {
             "textures": "textures/models/air_vine_texture"
         },

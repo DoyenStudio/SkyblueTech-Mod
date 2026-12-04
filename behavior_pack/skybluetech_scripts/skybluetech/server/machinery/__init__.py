@@ -32,6 +32,7 @@ from .fermenter import Fermenter
 from .forester import Forester
 from .freezer import Freezer
 from .fuel_heater import FuelHeater
+from .fluid_avg_splitter import FluidAvgSplitter
 from .fluid_splitter import FluidSplitter
 from .gas_burning_generator import GasBurningGenerator
 from . import large_reaction_pool

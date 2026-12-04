@@ -264,6 +264,7 @@ tile.skybluetech:flowing_molten_platinum.name=流动熔融铂
 tile.skybluetech:flowing_molten_silver.name=流动熔融银
 tile.skybluetech:flowing_molten_tin.name=流动熔融锡
 tile.skybluetech:flowing_raw_oil.name=流动原油
+tile.skybluetech:fluid_avg_splitter.name=流体均分阀
 tile.skybluetech:fluid_condenser.name=流体冷却机
 tile.skybluetech:fluid_splitter.name=分流器
 tile.skybluetech:forester.name=伐木机

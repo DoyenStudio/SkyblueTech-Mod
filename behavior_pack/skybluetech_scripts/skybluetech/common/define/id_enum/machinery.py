@@ -31,6 +31,7 @@ class Machinery(SimpleEnum):
     FARMING_STATION = "skybluetech:farming_station"
     FEEDING_TROUGH = "skybluetech:feeding_trough"
     FERMENTER = "skybluetech:fermenter_controller"
+    FLUID_AVG_SPLITTER = "skybluetech:fluid_avg_splitter"
     FLUID_CONDENSER = "skybluetech:fluid_condenser"
     FLUID_SPLITTER = "skybluetech:fluid_splitter"
     INDUSTRIAL_CENTRIFUGE = "skybluetech:industrial_centrifuge_downside"

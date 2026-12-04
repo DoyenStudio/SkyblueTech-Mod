@@ -62,7 +62,8 @@
             "list": [
                 "skybluetech:item_splitter",
                 "skybluetech:item_spreader",
-                "skybluetech:fluid_splitter"
+                "skybluetech:fluid_splitter",
+                "skybluetech:fluid_avg_splitter"
             ]
         },
         {

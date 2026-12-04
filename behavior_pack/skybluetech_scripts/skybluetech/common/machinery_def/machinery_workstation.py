@@ -415,6 +415,24 @@ recipes = RecipesCollection(
         MRecipe.LEVEL_INVAR,
         16,
     ),
+    # fluid avg splitter
+    MRecipe(
+        {
+            0: Input(tag_enum.StickTag.INVAR, is_tag=True),
+            1: Input(tag_enum.PlateTag.INVAR, is_tag=True),
+            2: Input(tag_enum.StickTag.INVAR, is_tag=True),
+            3: Input(id_enum.FluidPipe.BRONZE),
+            4: Input(id_enum.Tank.INVAR),
+            5: Input(id_enum.FluidPipe.BRONZE),
+            6: Input(tag_enum.StickTag.INVAR, is_tag=True),
+            7: Input(tag_enum.PlateTag.INVAR, is_tag=True),
+            8: Input(tag_enum.StickTag.INVAR, is_tag=True),
+        },
+        id_enum.Machinery.FLUID_AVG_SPLITTER,
+        MRecipe.LEVEL_IRON,
+        MRecipe.LEVEL_IRON,
+        8,
+    ),
     # fluid condenser
     MRecipe(
         {

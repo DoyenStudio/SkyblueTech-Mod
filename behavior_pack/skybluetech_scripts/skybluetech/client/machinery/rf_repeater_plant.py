@@ -112,9 +112,18 @@ def onClientBlockUse(event):
         return
     _, aux = CF.CreateBlockInfo(LEVEL_ID).GetBlock((event.x, event.y, event.z)) or (None, 0)
     layer = (aux & 0b1100) >> 2
-    if layer != 0:
-        # 只改变 GUI 读取到的 xyz。。
-        event.y -= layer
+    if layer == 0:
+        return
+    base_y = event.y - layer
+    base_name, base_aux = CF.CreateBlockInfo(LEVEL_ID).GetBlock(
+        (event.x, base_y, event.z)
+    ) or (None, 0)
+    if base_name != Machinery.RF_REPEATER_PLANT or ((base_aux & 0b1100) >> 2) != 0:
+        return
+    event.y = base_y
+    event.aux = base_aux
+    event._orig["y"] = base_y
+    event._orig["aux"] = base_aux
 
 
 @DimensionChangeClientEvent.Listen()

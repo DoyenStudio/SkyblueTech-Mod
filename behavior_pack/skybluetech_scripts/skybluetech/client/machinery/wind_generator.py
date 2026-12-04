@@ -113,11 +113,20 @@ def onClickWindGenerator(event):
     # type: (ClientBlockUseEvent) -> None
     if event.blockName != Machinery.WIND_GENERATOR:
         return
-    _, aux = CF.CreateBlockInfo(LEVEL_ID).GetBlock((event.x, event.y, event.z)) or (None, 0)
-    layer = (aux & 0b1100) >> 2
-    if layer != 0:
-        # 只改变 GUI 读取到的 xyz。。
-        event.y -= layer
+    layer = get_layer(event.x, event.y, event.z)
+    if layer == 0:
+        return
+    base_y = event.y - layer
+    base_name, base_aux = CF.CreateBlockInfo(LEVEL_ID).GetBlock(
+        (event.x, base_y, event.z)
+    ) or (None, 0)
+    if base_name != Machinery.WIND_GENERATOR or ((base_aux & 0b1100) >> 2) != 0:
+        return
+    # 同步改写 _orig 使 priority=0 的 define.py 把 _RUNTIME.GPos 记录为基座坐标。
+    event.y = base_y
+    event.aux = base_aux
+    event._orig["y"] = base_y
+    event._orig["aux"] = base_aux
 
 
 @asModBlockLoadedListener(Machinery.WIND_GENERATOR)

@@ -158,7 +158,12 @@ class MultiFluidContainer(BaseMachine):
 
     def on_player_interact_with_bucket(self, player_id, test=False):
         # type: (str, bool) -> bool
-        from ...tools.glass_tube import IsGlassTube
+        from ...tools.glass_tube import (
+            IsGlassTube,
+            PlayBucketInteractFeedback,
+            TUBE_ACTION_EMPTY,
+            TUBE_ACTION_FILL,
+        )
 
         player_input_slots = self._get_player_fluid_input_slots()
         if not self.allow_player_use_bucket_interact:
@@ -204,6 +209,13 @@ class MultiFluidContainer(BaseMachine):
                         self._on_reduced_fluid(
                             slot, fluid_id, BUCKET_VOLUME, True
                         )
+                        PlayBucketInteractFeedback(
+                            player_id,
+                            self.dim,
+                            (self.xyz[0] + 0.5, self.xyz[1] + 0.5, self.xyz[2] + 0.5),
+                            TUBE_ACTION_FILL,
+                            fluid_id,
+                        )
                         break
             else:
                 if not self.allow_player_use_bucket_push:
@@ -236,6 +248,13 @@ class MultiFluidContainer(BaseMachine):
                         # 这里就是本次操作的最后一个槽位更新, 必须让 is_final 为真,
                         # `Processor._processor_on_added_fluid` 才会去重查配方(输入槽空着时挂上的停机旗靠它唤醒)。
                         self._on_added_fluid(slot, fluid_id, BUCKET_VOLUME, True)
+                        PlayBucketInteractFeedback(
+                            player_id,
+                            self.dim,
+                            (self.xyz[0] + 0.5, self.xyz[1] + 0.5, self.xyz[2] + 0.5),
+                            TUBE_ACTION_EMPTY,
+                            fluid_id,
+                        )
                         break
             if isinstance(self, GUIControl):
                 self.CallSync()
@@ -253,15 +272,23 @@ class MultiFluidContainer(BaseMachine):
     def on_player_interact_with_glass_tube(self, player_id, item, test=False):
         # type: (str, object, bool) -> bool
         from ...tools.glass_tube import (
-            GetTubeContent,
             ApplyTubeContent,
+            CanUseGlassTube,
             GLASS_TUBE_MAX_VOLUME,
+            GetTubeContent,
+            PlayTubeInteractFeedback,
+            TUBE_ACTION_EMPTY,
+            TUBE_ACTION_FILL,
         )
 
         if test:
             return True
+        if not CanUseGlassTube(player_id):
+            return True
         tube_fluid_id, tube_volume = GetTubeContent(item)
-        changed = False
+        action = None
+        transferred_fluid_id = None
+        transferred_volume = 0.0
         # 优先倒入容器
         if (
             self.allow_player_use_bucket_push
@@ -272,13 +299,15 @@ class MultiFluidContainer(BaseMachine):
                 tube_fluid_id, tube_volume, self._get_player_fluid_input_slots()
             )
             if ok:
+                transferred_fluid_id = tube_fluid_id
+                transferred_volume = tube_volume - remaining
                 tube_volume = remaining
                 if tube_volume <= 0:
                     tube_fluid_id = None
                     tube_volume = 0.0
-                changed = True
+                action = TUBE_ACTION_EMPTY
         # 否则从容器舀出填充试管, 优先舀出输出槽的流体
-        if not changed and self.allow_player_use_bucket_pull:
+        if action is None and self.allow_player_use_bucket_pull:
             fluid_output_slots = self.fluid_output_slots
             ordered_slots = sorted(fluid_output_slots) + [
                 slot for slot in sorted(self.fluids) if slot not in fluid_output_slots
@@ -300,11 +329,22 @@ class MultiFluidContainer(BaseMachine):
                 tube_fluid_id = pulled_fluid_id
                 tube_volume += pulled
                 updates.append((slot, pulled_fluid_id, pulled))
-                changed = True
+                transferred_fluid_id = pulled_fluid_id
+                transferred_volume += pulled
+                action = TUBE_ACTION_FILL
             for index, (slot, fluid_id, pulled) in enumerate(updates):
                 self._on_reduced_fluid(slot, fluid_id, pulled, index == len(updates) - 1)
-        if changed:
+        if action is not None and transferred_fluid_id is not None:
             ApplyTubeContent(player_id, item, tube_fluid_id, tube_volume)
+            PlayTubeInteractFeedback(
+                player_id,
+                self.dim,
+                (self.xyz[0] + 0.5, self.xyz[1] + 0.5, self.xyz[2] + 0.5),
+                action,
+                transferred_fluid_id,
+                transferred_volume,
+                tube_volume,
+            )
         return True
 
 

@@ -10,6 +10,7 @@
             }
         },
         "components": {
+            "minecraft:loot": "loot_tables/skybluetech_empty.json",
             "minecraft:geometry": {
                 "identifier": "geometry.empty"
             },

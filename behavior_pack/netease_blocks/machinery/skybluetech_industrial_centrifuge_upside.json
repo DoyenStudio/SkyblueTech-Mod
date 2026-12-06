@@ -4,6 +4,9 @@
         "description": {
             "identifier": "skybluetech:industrial_centrifuge_upside",
             "category": "none",
+            "states": {
+                "skybluetech:layer": [1, 0]
+            },
             "traits": {
                 "minecraft:placement_direction": {
                     "enabled_states": [
@@ -42,7 +45,7 @@
             },
             "tag:piston_denier": {},
             "tag:skybluetech_machine": {},
-            "minecraft:loot": "loot_tables/industrial_centrifuge_upside.json",
+            "minecraft:loot": "loot_tables/skybluetech_empty.json",
             "minecraft:selection_box": {
                 "origin": [
                     -8,

@@ -5,15 +5,28 @@ from mod.server.extraServerApi import GetMinecraftEnum
 from skybluetech_scripts.tooldelta.define import Item
 
 from skybluetech_scripts.tooldelta.events.server import (
+    DestroyBlockEvent,
     ServerPlayerTryDestroyBlockEvent,
 )
 
 from ...common.define import id_enum
+from ...common.define.machinery import LAYERED_MACHINE_HEIGHTS
 
 GameType = GetMinecraftEnum().GameType
 
 CARDINAL_BLOCKS = id_enum.Machinery.all() | {id_enum.RESIN_COLLECTOR, id_enum.FAMICOM}
-CARDINAL_BLOCKS.discard(id_enum.Machinery.INDUSTRIAL_CENTRIFUGE_UPSIDE)
+LAYERED_DROPS = {base: base for base in LAYERED_MACHINE_HEIGHTS}
+LAYERED_DROPS[id_enum.Machinery.INDUSTRIAL_CENTRIFUGE_UPSIDE] = id_enum.Machinery.INDUSTRIAL_CENTRIFUGE
+CARDINAL_BLOCKS.difference_update(LAYERED_DROPS)
+
+
+@DestroyBlockEvent.Listen()
+def on_layered_machine_destroyed(event):
+    base = LAYERED_DROPS.get(event.fullName)
+    if base is None or CF.CreateGame(LEVEL_ID).GetPlayerGameType(event.playerId) == GameType.Creative:
+        return
+    pos = (event.x + 0.5, event.y + 0.5, event.z + 0.5)
+    GetServer().CreateEngineItemEntity(Item(base, count=1).marshal(), event.dimensionId, pos)
 
 
 @ServerPlayerTryDestroyBlockEvent.Listen()

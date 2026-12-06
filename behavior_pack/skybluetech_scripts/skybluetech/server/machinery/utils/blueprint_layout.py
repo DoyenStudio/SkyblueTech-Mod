@@ -1,10 +1,14 @@
 # coding=utf-8
 from collections import Counter
 from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
+from ....common.define.id_enum import Machinery
+from ....common.define.machinery import LAYERED_MACHINE_HEIGHTS
 from ....common.utils import blueprint as bp
 from .bans import is_machine_banned
 
 AIR = "minecraft:air"
+ALLOWED_MOD_PREFIXES = {"skybluetech:"}
+LAYER_STATE = "skybluetech:layer"
 IGNORE = set("minecraft:" + n for n in (
     "air", "water", "flowing_water", "lava", "flowing_lava", "bedrock", "barrier",
     "structure_void", "structure_block", "jigsaw", "command_block",
@@ -19,6 +23,22 @@ CYCLES = {
     "torch_facing_direction": bp.DIRECTIONS,
 }
 RAIL_TURN = (1, 0, 5, 4, 2, 3, 7, 8, 9, 6)
+
+
+def allowed_block(name):
+    prefix = name[:name.find(":") + 1]
+    return prefix == "minecraft:" or prefix in ALLOWED_MOD_PREFIXES
+
+
+def is_secondary_layer(name, states):
+    # Old centrifuge rotors have a dedicated block ID but no saved layer.
+    return name == Machinery.INDUSTRIAL_CENTRIFUGE_UPSIDE or (
+        states is not None and states.get(LAYER_STATE, 0) != 0
+    )
+
+
+class ExcludedBlock(ValueError):
+    """A palette entry omitted under the current namespace and layer rules."""
 
 
 def block_item(name, legacy_aux):
@@ -82,6 +102,8 @@ def rotate_states(states, turns):
 
 class Variant(object):
     def __init__(self, name, aux, turns):
+        if not allowed_block(name):
+            raise ExcludedBlock(name)
         self.color = None
         if name == "minecraft:bed":
             self.color = (aux >> 8) - 1 if aux >> 8 else 1
@@ -89,17 +111,22 @@ class Variant(object):
                 raise ValueError(name)
             aux &= 255
         states = block_states(name, aux)
+        if is_secondary_layer(name, states):
+            raise ExcludedBlock(name)
         info = CF.CreateBlockInfo(LEVEL_ID).GetBlockBasicInfo(name) or {}
         if (name in IGNORE or states is None or info.get("destroyTime", -1) < 0
                 or "liquid_depth" in states or is_machine_banned(name)
                 or legacy_aux(name, states) != aux):
             raise ValueError(name)
-        item = block_item(name, aux) or {}
-        if not item.get("newItemName") or item["newItemName"] == AIR:
-            raise ValueError(name)
         self.name = name
         self.solid = bool(info.get("solid"))
-        self.item = bp.material_key(item["newItemName"], item.get("newAuxValue", 0))
+        if name in LAYERED_MACHINE_HEIGHTS:
+            self.item = (name, 0)
+        else:
+            item = block_item(name, aux) or {}
+            if not item.get("newItemName") or item["newItemName"] == AIR:
+                raise ValueError(name)
+            self.item = bp.material_key(item["newItemName"], item.get("newAuxValue", 0))
         if self.color is not None:
             self.item = (self.item[0], 15 - self.color)
         self.count = 2 if "double" in name.split(":")[1].split("_") and "slab" in name else 1
@@ -120,14 +147,20 @@ class Variant(object):
 
 
 class Layout(object):
-    def __init__(self, snapshot, pos, facing, skipped=None):
+    def __init__(self, snapshot, pos, facing, skipped=None, excluded=None):
         size, anchor, source, groups = snapshot
         self.turns = (facing - source) % 4
         origin = bp.front(pos, facing)
         cells = {}
         self.variants = []
         for (name, aux), indices in sorted(groups.items()):
-            variant = Variant(name, aux, self.turns)
+            try:
+                variant = Variant(name, aux, self.turns)
+            except ExcludedBlock:
+                if excluded is None:
+                    raise
+                excluded.add((name, aux))
+                continue
             self.variants.append((variant.name, variant.aux, variant.states, variant.color))
             for index in indices:
                 target = bp.world(bp.local(index, size), anchor, origin, self.turns)
@@ -154,6 +187,20 @@ class Layout(object):
             self.counts[variant.item] += variant.count
 
 
+def read_layout(blob, pos, facing, snapshot=None):
+    if snapshot is None:
+        snapshot = bp.unpack(blob)
+    excluded = set()
+    layout = Layout(snapshot, pos, facing, excluded=excluded)
+    if excluded:
+        groups = {key: cells for key, cells in snapshot[3].items() if key not in excluded}
+        if not groups:
+            raise ValueError("蓝图没有可用的方块")
+        snapshot = snapshot[:3] + (groups,)
+        blob = bp.pack(*snapshot)
+    return blob, snapshot, layout
+
+
 def inspect_unit(dim, parts):
     """Return missing cells, or the first conflict. None means unloaded."""
     missing = []
@@ -166,6 +213,13 @@ def inspect_unit(dim, parts):
             return None, None
         if block["name"] == AIR:
             missing.append((pos, variant))
+            for layer in range(1, LAYERED_MACHINE_HEIGHTS.get(variant.name, 1)):
+                above = (pos[0], pos[1] + layer, pos[2])
+                upper = info.GetBlockNew(above, dim)
+                if not upper:
+                    return None, None
+                if upper["name"] != AIR:
+                    return [], above
         elif block["name"] != variant.name or state.GetBlockStates(pos, dim) != variant.states:
             return [], pos
         elif variant.color is not None and bed_color(pos, dim) != variant.color:

@@ -49,7 +49,7 @@ class DeepslateLavaVibrator(SPControl):
             self.SetPower(0)
         self.handler.SubscribeOnTicking(self._deepslate_lava_vibrator_on_ticking)
         self.handler.SubscribeOnPlaced(self._deepslate_lava_vibrator_on_placed)
-        self.handler.SubscribeOnUnload(self._deepslate_lava_vibrator_on_unload)
+        self.handler.SubscribeOnDestroy(self._deepslate_lava_vibrator_on_destroy)
 
     def _deepslate_lava_vibrator_on_ticking(self):
         while self.IsActive():
@@ -81,7 +81,7 @@ class DeepslateLavaVibrator(SPControl):
         )
         self.set_predict_value(0)
 
-    def _deepslate_lava_vibrator_on_unload(self):
+    def _deepslate_lava_vibrator_on_destroy(self):
         base_y = self.y - self.layer
         for i in range(2):
             block_id = (CF.CreateBlockInfo(LEVEL_ID).GetBlockNew(

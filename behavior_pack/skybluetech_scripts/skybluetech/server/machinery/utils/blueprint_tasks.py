@@ -2,7 +2,9 @@
 from collections import Counter
 from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
 from ....common.utils import blueprint as bp
-from .blueprint_layout import AIR, Variant, Layout, inspect_unit, loaded, legacy_aux, bed_color
+from .blueprint_layout import (
+    AIR, Variant, Layout, allowed_block, inspect_unit, is_secondary_layer, loaded, legacy_aux, bed_color,
+)
 from .blueprint_inventory import reserve, consume, refund
 
 CHECK_BATCH = 192
@@ -39,11 +41,16 @@ def capture(machine, player, target):
         name = block["name"]
         if name == AIR:
             continue
+        if not allowed_block(name):
+            skipped[name] += 1
+            continue
         # Region palettes trim air margins and omit the secondary halves of
         # doors/beds. Read the actual cells so offsets and both halves survive.
         states = state_comp.GetBlockStates(pos, machine.dim)
         if states is None:
             raise ValueError("无法读取方块状态")
+        if is_secondary_layer(name, states):
+            continue
         aux = legacy_aux(name, states)
         if name == "minecraft:bed" and aux >= 0:
             color = bed_color(pos, machine.dim)

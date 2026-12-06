@@ -2,7 +2,9 @@
 import math
 from copy import copy
 
+from skybluetech_scripts.tooldelta.define.item import Item
 from skybluetech_scripts.tooldelta.extensions.facing_utils import RelativeFacingStrEnum
+from skybluetech_scripts.tooldelta.internal import GetServer
 from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
 
 from ...common.define import flags
@@ -40,7 +42,7 @@ def _remove_partner(machine, upper):
         return
     _removing.add(key)
     try:
-        # 拆上层时由下层原生容器掉出机体和库存；清理上层时直接替换。
+        # 拆转子时让原生容器掉出库存。机体由玩家破坏事件统一掉落。
         info.SetBlockNew(other, AIR, 1 if upper else 0, machine.dim)
     finally:
         _removing.discard(key)
@@ -114,12 +116,16 @@ class IndustrialCentrifuge(FluidOutputFaces, Processor, MultiFluidContainer, Hea
             return
         states = CF.CreateBlockState(LEVEL_ID)
         facing = (states.GetBlockStates(self.xyz, self.dim) or {}).get("minecraft:cardinal_direction", "north")
-        aux = states.GetBlockAuxValueFromStates(TOP, {"minecraft:cardinal_direction": facing})
+        aux = states.GetBlockAuxValueFromStates(TOP, {
+            "minecraft:cardinal_direction": facing, "skybluetech:layer": 1,
+        })
         if info.MayPlace(TOP, top, 1, self.dim) and info.SetBlockNew(
             top, {"name": TOP, "aux": aux}, 0, self.dim, True
         ):
             return
-        info.SetBlockNew(self.xyz, AIR, 1, self.dim)
+        # Failed assembly removes the base without a player break event.
+        if info.SetBlockNew(self.xyz, AIR, 1, self.dim):
+            GetServer().CreateEngineItemEntity(Item(BASE).marshal(), self.dim, self.xyz)
 
     def _remove_top(self):
         _remove_partner(self, False)

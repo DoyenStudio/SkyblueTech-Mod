@@ -2,6 +2,7 @@
     "format_version": "1.21.70",
     "minecraft:block": {
         "components": {
+            "minecraft:loot": "loot_tables/skybluetech_empty.json",
             "minecraft:geometry": {
                 "identifier": "geometry.empty"
             },

@@ -13,8 +13,8 @@ from ...common.utils import blueprint as bp
 from ...common.events.machinery.blueprint import BlueprintAction, BlueprintUpdate
 from .basic import GUIControl, ItemContainer, OperationListener
 from .core import RegisterMachine
-from .utils.blueprint_layout import Layout
-from .utils.blueprint_inventory import refund, finish_destroyed_refund
+from .utils.blueprint_layout import Layout, read_layout
+from .utils.blueprint_inventory import available, refund, finish_destroyed_refund
 from .utils.blueprint_tasks import capture, examine, build_batch
 
 selecting = {}
@@ -74,6 +74,14 @@ class BlueprintTable(OperationListener, ItemContainer, GUIControl):
             self.planned = bytearray(base64.b64decode(self.bdata["bp_plan"]))
             try:
                 self.layout = Layout(bp.unshare(self.job["code"]), self.xyz, self.job["facing"])
+                # A legacy job may have reserved a different item aux for a machine base.
+                outstanding = Counter()
+                for i in bp.py2_xrange(self.job["index"], len(self.layout.units)):
+                    if self.planned[i // 8] & (1 << (i % 8)):
+                        _, item, count = self.layout.units[i]
+                        outstanding[item] += count
+                if outstanding - available(self.job["escrow"]):
+                    raise ValueError("reserved materials changed")
             except ValueError:
                 self.job["returning"] = True
                 self.status = "蓝图方块已不可用，退还剩余材料"
@@ -132,8 +140,18 @@ class BlueprintTable(OperationListener, ItemContainer, GUIControl):
                 code = ""
             if self.saved_counts is None:
                 blob = self.snapshot_blob()
-                self.saved_counts = (Layout(bp.unpack(blob), self.xyz,
-                                            self.facing()).counts if blob else Counter())
+                self.saved_counts = Counter()
+                if blob:
+                    try:
+                        filtered, _, layout = read_layout(blob, self.xyz, self.facing())
+                    except ValueError as error:
+                        self.status = str(error)
+                        code = self.bdata["bp_output"] = ""
+                    else:
+                        self.saved_counts = layout.counts
+                        if filtered != blob:
+                            self.save_snapshot(filtered)
+                            code = self.bdata["bp_output"] = ""
             counts = self.saved_counts
         else:
             code = self.draft()
@@ -142,7 +160,7 @@ class BlueprintTable(OperationListener, ItemContainer, GUIControl):
             "rows": [(name, aux, n) for (name, aux), n in sorted(counts.items())],
             "locked": bool(self.job or self.task_owner),
             "status": self.status, "ready": not self.work and not self.job and
-                (bool(self.bdata["bp_snapshot"]) if saving else bool(self.layout and self.needs)),
+                (bool(self.saved_counts) if saving else bool(self.layout and self.needs)),
             "facing": self.facing(), "variants": self.layout.variants if self.layout and not saving and not self.job else [],
         }
         for player in tuple(self.ui_sync.GetPlayersInSync()):
@@ -162,7 +180,13 @@ class BlueprintTable(OperationListener, ItemContainer, GUIControl):
         code = self.draft()
         if code:
             try:
-                self.layout = Layout(bp.unshare(code), self.xyz, self.facing())
+                filtered, _, layout = read_layout(None, self.xyz, self.facing(), bp.unshare(code))
+                if filtered is not None:
+                    code = bp.share(filtered)
+                    if len(code) > 500:
+                        raise ValueError("信息量超限")
+                    self.bdata["bp_input"] = code
+                self.layout = layout
             except ValueError as error:
                 self.status = "蓝图码校验失败"
                 if ":" in str(error):

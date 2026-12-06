@@ -976,6 +976,9 @@
         "skybluetech:upgrader_generic_auto_ejection": {
             "textures": "textures/items/upgraders/upgrader_generic_auto_ejection"
         },
+        "skybluetech:upgrader_generic_auto_ejection_fluid": {
+            "textures": "textures/items/upgraders/upgrader_generic_auto_ejection_fluid"
+        },
         "skybluetech:upgrader_generic_autostop": {
             "textures": "textures/items/upgraders/upgrader_generic_autostop"
         },

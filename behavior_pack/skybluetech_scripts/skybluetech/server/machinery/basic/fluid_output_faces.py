@@ -32,6 +32,9 @@ class FluidOutputFaces(OperationListener):
                 )
             self._fluid_output_masks[slot] = mask
         self._update_output_face_slots()
+        fluid_auto_eject = getattr(self, "_fluid_auto_eject", None)
+        if fluid_auto_eject is not None:
+            fluid_auto_eject.on_loaded()
 
     def _update_output_face_slots(self):
         # 每台机器独立生成白名单；不能修改子类共享的默认映射。
@@ -42,6 +45,9 @@ class FluidOutputFaces(OperationListener):
             )
             for index, face in enumerate(OUTPUT_FACES)
         }
+        fluid_auto_eject = getattr(self, "_fluid_auto_eject", None)
+        if fluid_auto_eject is not None:
+            fluid_auto_eject.refresh_slot_targets()
 
     def CanConfigureFluidOutput(self, player_id):
         if not self.ui_sync.PlayerInSync(player_id):
@@ -73,6 +79,8 @@ class FluidOutputFaces(OperationListener):
         self._fluid_output_revision += 1
         self.bdata[K_OUTPUT_FACE_REVISION] = self._fluid_output_revision
         self._update_output_face_slots()
+        if hasattr(self, "FlushFluidOutputSlots"):
+            self.FlushFluidOutputSlots(self.fluid_output_slots, force=True)
         transferlib.invalidate()
         self.SendFluidOutputFaces()
 

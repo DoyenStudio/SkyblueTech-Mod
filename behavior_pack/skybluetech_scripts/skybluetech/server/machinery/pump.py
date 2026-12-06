@@ -32,6 +32,7 @@ class Pump(UpgradeControl, GUIControl, MultiFluidContainer):
     fluid_slot_max_volumes = {0: MAX_FLUID_VOLUME}
     fluid_input_slots = ()
     fluid_output_slots = (0,)
+    fluid_auto_eject_allowed_faces = (1,)
     migrate_legacy_fluid_data = True
     origin_process_ticks = 5
     upgrade_slot_start = 0
@@ -40,6 +41,7 @@ class Pump(UpgradeControl, GUIControl, MultiFluidContainer):
         Upgraders.BASIC_SPEED_UPGRADER,
         Upgraders.BASIC_ENERGY_UPGRADER,
         Upgraders.GENERIC_EXPANSION_UPGRADER,
+        Upgraders.GENERIC_AUTO_EJECTION_FLUID,
     })
 
     def __init__(self, dim, x, y, z, block_entity_data):

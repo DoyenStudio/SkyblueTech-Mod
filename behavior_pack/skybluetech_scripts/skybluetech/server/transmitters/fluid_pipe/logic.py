@@ -1,6 +1,9 @@
 # coding=utf-8
 from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
-from skybluetech_scripts.skybluetech.common.define.facing import FACING_EN2NUM
+from skybluetech_scripts.skybluetech.common.define.facing import (
+    FACING_EN2NUM,
+    OPPOSITE_FACING,
+)
 from skybluetech_scripts.skybluetech.common.define.id_enum import Machinery
 
 
@@ -113,20 +116,19 @@ def PostFluidIntoNetworks(dim, xyz, fluid_id, fluid_volume, networks):
     return ok, fluid_volume
 
 
-def PushFluidToFluidContainer(ap, fluid_id, fluid_volume):
-    # type: (FluidPipeAccessPoint, str, float) -> tuple[bool, float]
-    "向容器内装流体, 返回是否添加成功和剩余流体体积"
+def PushFluidToFluidContainerEasy(dim, xyz, face, fluid_id, fluid_volume):
+    # type: (int, tuple[int, int, int], int, str, float) -> tuple[bool, float]
+    "向指定坐标的流体容器内装流体；face 从来源指向目标，返回是否添加成功和剩余流体体积。"
     if fluid_id is None or fluid_volume is None or fluid_volume <= 0:
         return False, fluid_volume
-    if logic_module.is_blocked_target(ap.dim, ap.target_pos):
+    if logic_module.is_blocked_target(dim, xyz):
         return False, fluid_volume
-    cxyz = ap.target_pos
-    m = GetLoadedMachine(ap.dim, *cxyz)
+    m = GetLoadedMachine(dim, *xyz)
     if not isinstance(m, MultiFluidContainer):
         api = transferlib.api
         if api is not None:
             try:
-                target = transferlib.at_access(api.FLUID, ap)
+                target = transferlib.query(api.FLUID, dim, xyz, OPPOSITE_FACING[face])
                 if target is not None and transferlib.plain(fluid_id):
                     with api.open_transaction() as tx:
                         moved = target.insert(fluid_id, fluid_volume, tx)
@@ -135,14 +137,26 @@ def PushFluidToFluidContainer(ap, fluid_id, fluid_volume):
             except api.TransactionError:
                 pass
         return False, fluid_volume
+    if not can_connect_fluid_container_face(
+        m.block_name, dim, xyz, OPPOSITE_FACING[face]
+    ):
+        return False, fluid_volume
     if m.fluid_input_slots_by_face is None:
         ok, rest_fluid_volume = m.AddFluid(fluid_id, fluid_volume)
     else:
-        relative_face = m.GetRelativeFacingFromAccessFacing(ap.access_facing)
+        relative_face = m.GetRelativeFacingFromAccessFacing(face)
         ok, rest_fluid_volume = m.AddFluidFromFace(
             fluid_id, fluid_volume, relative_face
         )
     return ok, rest_fluid_volume
+
+
+def PushFluidToFluidContainer(ap, fluid_id, fluid_volume):
+    # type: (FluidPipeAccessPoint, str, float) -> tuple[bool, float]
+    "向容器内装流体, 返回是否添加成功和剩余流体体积"
+    return PushFluidToFluidContainerEasy(
+        ap.dim, ap.target_pos, ap.access_facing, fluid_id, fluid_volume
+    )
 
 
 def onMachineryPlacedLater(dim, x, y, z):

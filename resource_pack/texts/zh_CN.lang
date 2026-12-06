@@ -559,6 +559,7 @@ itemGroup.skybluetech.transmit_belt=传送带
 item.skybluetech:steel_cutter.name=钢锯片
 tile.skybluetech:energy_cube_junior.name=基础能量立方
 item.skybluetech:upgrader_generic_auto_ejection.name=泛用升级： 自动弹出
+item.skybluetech:upgrader_generic_auto_ejection_fluid.name=泛用升级： 流体自动弹出
 tile.skybluetech:vacuum_freezer_controller.name=真空冷却仓控制器
 tile.skybluetech:vacuum_freezer_frame.name=真空冷却仓外壳
 tile.skybluetech:vacuum_freezer_condenser.name=真空冷却仓散热模块

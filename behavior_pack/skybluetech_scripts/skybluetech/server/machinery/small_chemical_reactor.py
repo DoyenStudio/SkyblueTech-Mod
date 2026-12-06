@@ -23,4 +23,7 @@ class SmallChemicalReactor(FluidOutputFaces, Processor, MultiFluidContainer):
     item_output_slots = (1,)
     upgrade_slot_start = 3
     upgrade_slots = 1
-    allow_upgraders = frozenset((Upgraders.GENERIC_AUTO_EJECTION,))
+    allow_upgraders = frozenset((
+        Upgraders.GENERIC_AUTO_EJECTION,
+        Upgraders.GENERIC_AUTO_EJECTION_FLUID,
+    ))

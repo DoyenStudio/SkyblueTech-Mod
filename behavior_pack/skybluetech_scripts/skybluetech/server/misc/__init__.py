@@ -1,4 +1,5 @@
 from . import (
+    auto_ejection_upgrader,
     battery,
     multiblock_shell_connections,
     crafting_template,

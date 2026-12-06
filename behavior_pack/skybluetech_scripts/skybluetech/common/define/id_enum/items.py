@@ -253,6 +253,7 @@ class Upgraders(SimpleEnum):
     BASIC_SPEED_UPGRADER = "skybluetech:upgrader_basic_speed"
     BASIC_ENERGY_UPGRADER = "skybluetech:upgrader_basic_energy"
     GENERIC_AUTO_EJECTION = "skybluetech:upgrader_generic_auto_ejection"
+    GENERIC_AUTO_EJECTION_FLUID = "skybluetech:upgrader_generic_auto_ejection_fluid"
     GENERIC_AUTOSTOP = "skybluetech:upgrader_generic_autostop"
     GENERIC_EXPANSION_UPGRADER = "skybluetech:upgrader_generic_expansion"
     GENERIC_SPLIT = "skybluetech:upgrader_generic_split"

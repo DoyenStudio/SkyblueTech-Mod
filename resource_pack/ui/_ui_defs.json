@@ -134,6 +134,7 @@
         "ui/mei_recipes/ThermalGenerator.json",
         "ui/mei_recipes/VacuumFreezer.json",
         "ui/mei_recipes/Workstation.json",
+        "ui/misc/AutoEjectionSettingsUI.json",
         "ui/misc/CraftingTemplateSettingsUI.json",
         "ui/misc/IndustrialResearchProgressUI.json",
         "ui/misc/InscriberPressEditorUI.json",

@@ -2,15 +2,21 @@
 from math import ceil
 
 from ..core import slow_ticking
+from ..utils.upgrader_handlers import (
+    AutoEjectionController,
+    FluidAutoEjectionController,
+)
 from skybluetech_scripts.tooldelta.internal import GetServer
 from skybluetech_scripts.skybluetech.common.define import flags
-from skybluetech_scripts.skybluetech.common.define.facing import FACING_DXYZ
 from skybluetech_scripts.skybluetech.common.define.id_enum.items import Upgraders
 from skybluetech_scripts.skybluetech.common.machinery_def.upgraders import (
     POWER_NEGATIVE,
     POWER_POSITIVE,
     SPEED_NEGATIVE,
     SPEED_POSITIVE,
+)
+from skybluetech_scripts.skybluetech.common.misc.auto_ejection_upgrader import (
+    ReadAutoEjectionMask,
 )
 
 from skybluetech_scripts.tooldelta.define.item import Item
@@ -20,6 +26,7 @@ from skybluetech_scripts.tooldelta.events.server.item import (
 
 from .item_container import ItemContainer
 from .base_machine import BaseMachine
+from .multi_fluid_container import MultiFluidContainer
 from .sp_control import SPControl
 
 
@@ -36,16 +43,47 @@ class ItemUpgradeControl(ItemContainer):
 
     upgrade_slot_start = 2  # type: int
     upgrade_slots = 1  # type: int
-    allow_upgraders = frozenset({Upgraders.GENERIC_AUTO_EJECTION})  # type: set[str] | frozenset[str]
+    allow_upgraders = frozenset({
+        Upgraders.GENERIC_AUTO_EJECTION,
+        Upgraders.GENERIC_AUTO_EJECTION_FLUID,
+    })  # type: set[str] | frozenset[str]
+    auto_eject_allowed_faces = None  # type: tuple[int, ...] | None
+    fluid_auto_eject_allowed_faces = None  # type: tuple[int, ...] | None
 
     def __init__(self, dim, x, y, z, block_entity_data):
         super(ItemUpgradeControl, self).__init__(dim, x, y, z, block_entity_data)
+        self._auto_eject = AutoEjectionController(self)
+        self._fluid_auto_eject = (
+            FluidAutoEjectionController(self)
+            if isinstance(self, MultiFluidContainer) and self.fluid_output_slots
+            else None
+        )
+        self._pending_auto_eject_mask = None  # type: int | None
+        self._pending_fluid_auto_eject_mask = None  # type: int | None
         self._load_upgraders()
         self.handler.SubscribeOnCustomCotainerPutItem(self._upgrade_control_on_custom_cotainer_put_item)
         self.handler.SubscribeOnSlotUpdate(self._upgrade_control_on_slot_update)
+        self.handler.SubscribeOnUnload(self._upgrade_control_on_unload)
+        if self._fluid_auto_eject is not None:
+            self.handler.SubscribeOnAddedFluid(self._upgrade_control_on_added_fluid)
+            self.handler.SubscribeOnReducedFluid(self._upgrade_control_on_reduced_fluid)
 
     def _load_upgraders(self):
-        self.UpdateUpgraders(self.GetAllUpgraders())
+        self._refresh_upgraders()
+        self._auto_eject.on_loaded()
+        if self._fluid_auto_eject is not None:
+            self._fluid_auto_eject.on_loaded()
+
+    def _upgrade_control_on_unload(self):
+        self._auto_eject.cancel_retry()
+        if self._fluid_auto_eject is not None:
+            self._fluid_auto_eject.cancel_retry()
+
+    def _upgrade_control_on_added_fluid(self, slot, fluid_id, fluid_volume, is_final):
+        self._fluid_auto_eject.on_added_fluid(slot, is_final)
+
+    def _upgrade_control_on_reduced_fluid(self, slot, fluid_id, reduced_fluid_volume, is_final):
+        self._fluid_auto_eject.on_reduced_fluid(slot, is_final)
 
     def InUpgradeSlot(self, slot):
         # type: (int) -> bool
@@ -87,6 +125,7 @@ class ItemUpgradeControl(ItemContainer):
         # type: (int) -> None
         "超类方法更新升级槽数据。"
         if not self.InUpgradeSlot(slot):
+            self._auto_eject.on_output_slot_update(slot)
             return
         # 如果一次性放入多个升级，多余升级变成掉落物，只保留一个
         item = self.GetSlotItem(slot)
@@ -101,10 +140,56 @@ class ItemUpgradeControl(ItemContainer):
             )
             item.count = 1
             self.SetSlotItem(slot, item)
-        had_auto_ejection = self.HasUpgrader(Upgraders.GENERIC_AUTO_EJECTION)
-        self.UpdateUpgraders(self.GetAllUpgraders())
-        if not had_auto_ejection:
+        prev_targets = self._auto_eject.targets
+        prev_fluid_targets = (
+            self._fluid_auto_eject.targets
+            if self._fluid_auto_eject is not None
+            else ()
+        )
+        self._refresh_upgraders()
+        if self._auto_eject.targets and self._auto_eject.targets != prev_targets:
             self.FlushOutputSlots(self.item_output_slots)
+        if (
+            self._fluid_auto_eject is not None
+            and self._fluid_auto_eject.has_targets()
+            and self._fluid_auto_eject.targets != prev_fluid_targets
+        ):
+            self.FlushFluidOutputSlots(self.fluid_output_slots, force=True)
+
+    def _refresh_upgraders(self):
+        # type: () -> None
+        upgraders, auto_eject_mask, fluid_auto_eject_mask = self._scan_upgraders()
+        self._pending_auto_eject_mask = auto_eject_mask
+        self._pending_fluid_auto_eject_mask = fluid_auto_eject_mask
+        try:
+            self.UpdateUpgraders(upgraders)
+        finally:
+            self._pending_auto_eject_mask = None
+            self._pending_fluid_auto_eject_mask = None
+
+    def _scan_upgraders(self):
+        # type: () -> tuple[dict[str, int], int, int]
+        res = {}  # type: dict[str, int]
+        auto_eject_mask = 0
+        fluid_auto_eject_mask = 0
+        for i in range(
+            self.upgrade_slot_start, self.upgrade_slot_start + self.upgrade_slots
+        ):
+            item = self.GetSlotItem(i, get_user_data=False)
+            if item is None:
+                continue
+            res[item.id] = item.count
+            if item.id == Upgraders.GENERIC_AUTO_EJECTION:
+                full_item = self.GetSlotItem(i, get_user_data=True)
+                auto_eject_mask = ReadAutoEjectionMask(
+                    full_item.userData if full_item is not None else None
+                )
+            elif item.id == Upgraders.GENERIC_AUTO_EJECTION_FLUID:
+                full_item = self.GetSlotItem(i, get_user_data=True)
+                fluid_auto_eject_mask = ReadAutoEjectionMask(
+                    full_item.userData if full_item is not None else None
+                )
+        return res, auto_eject_mask, fluid_auto_eject_mask
 
     def GetAllUpgraders(self):
         # type: () -> dict[str, int]
@@ -118,7 +203,7 @@ class ItemUpgradeControl(ItemContainer):
         for i in range(
             self.upgrade_slot_start, self.upgrade_slot_start + self.upgrade_slots
         ):
-            item = self.GetSlotItem(i)
+            item = self.GetSlotItem(i, get_user_data=False)
             if item is None:
                 continue
             res[item.id] = item.count
@@ -126,8 +211,14 @@ class ItemUpgradeControl(ItemContainer):
 
     def FlushOutputSlots(self, slots):
         # type: (list[int] | tuple[int, ...]) -> bool
-        if self.HasUpgrader(Upgraders.GENERIC_AUTO_EJECTION):
+        if self._auto_eject.targets:
             return self._auto_eject_item(slots)
+        return False
+
+    def FlushFluidOutputSlots(self, slots, force=False):
+        # type: (list[int] | tuple[int, ...], bool) -> bool
+        if self._fluid_auto_eject is not None and self._fluid_auto_eject.has_targets():
+            return self._fluid_auto_eject.eject(slots, force=force)
         return False
 
     def OutputItem(self, item):
@@ -141,6 +232,15 @@ class ItemUpgradeControl(ItemContainer):
     def UpdateUpgraders(self, upgraders):
         # type: (dict[str, int]) -> None
         self._upgraders = upgraders
+        self._auto_eject.update(
+            Upgraders.GENERIC_AUTO_EJECTION in upgraders,
+            self._pending_auto_eject_mask,
+        )
+        if self._fluid_auto_eject is not None:
+            self._fluid_auto_eject.update(
+                Upgraders.GENERIC_AUTO_EJECTION_FLUID in upgraders,
+                self._pending_fluid_auto_eject_mask,
+            )
 
     def HasUpgrader(self, item_id):
         # type: (str) -> bool
@@ -152,47 +252,26 @@ class ItemUpgradeControl(ItemContainer):
             self.upgrade_slot_start, self.upgrade_slot_start + self.upgrade_slots
         )
         for i in slot_range:
-            slotitem = self.GetSlotItem(i)
+            slotitem = self.GetSlotItem(i, get_user_data=False)
             if (
                 slotitem is not None
                 and i != slot
                 and slotitem.id == item_name
-                and i != slot
             ):
                 return True
         return False
 
     def _item_is_valid_upgrader(self, item):
         # type: (Item) -> bool
-        return item.id in self.allow_upgraders
-
+        if item.id not in self.allow_upgraders:
+            return False
+        if item.id == Upgraders.GENERIC_AUTO_EJECTION_FLUID:
+            return self._fluid_auto_eject is not None
+        return True
 
     def _auto_eject_item(self, slots):
         # type: (list[int] | tuple[int, ...]) -> bool
-        """尝试把指定输出槽中的物品送入六面相邻容器。"""
-        from ...transmitters.item_pipe.logic import PushItemToGenericContainerEasy
-
-        cleared_space = False
-        for slot in slots:
-            if slot not in self.item_output_slots or self.InUpgradeSlot(slot):
-                continue
-            item = self.GetSlotItem(slot, get_user_data=True)
-            if item is None:
-                continue
-            rest = item
-            for face, (dx, dy, dz) in enumerate(FACING_DXYZ):
-                rest = PushItemToGenericContainerEasy(
-                    self.dim,
-                    (self.x + dx, self.y + dy, self.z + dz),
-                    face,
-                    rest,
-                )
-                if rest is None:
-                    break
-            if rest is None or rest.count < item.count:
-                if self.SetSlotItem(slot, rest):
-                    cleared_space = True
-        return cleared_space
+        return self._auto_eject.eject(slots)
 
 
 class UpgradeControl(ItemUpgradeControl, SPControl):

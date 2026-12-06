@@ -144,7 +144,7 @@ OWN = (
         "pipe_bronze", "pipe_cupronickel", "pipe_acidproof", "pipe_chemical", "pipe_ultraheatinum")),
     ("skybluetech:group.upgraders", "itemGroup.skybluetech.upgraders", _ids(
         "upgrader_plate_empty", "upgrader_basic_energy", "upgrader_basic_speed", "upgrader_generic_split",
-        "upgrader_generic_expansion", "upgrader_generic_auto_ejection", "upgrader_generic_autostop",
+        "upgrader_generic_expansion", "upgrader_generic_auto_ejection", "upgrader_generic_auto_ejection_fluid", "upgrader_generic_autostop",
         "upgrader_spec_magma_factory", "upgrader_spec_nitrogen_ext")),
     ("skybluetech:group.obj_upgraders", "itemGroup.skybluetech.obj_upgraders", _ids(
         "obj_upgrader_plate_common", "obj_upgrader_attack", "obj_upgrader_autoburning", "obj_upgrader_digspeed",

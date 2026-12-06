@@ -36,9 +36,10 @@ class Processor(ProcessorBase):
     "机器配方, 改变配方表时记得重置工作进度"
     energy_mode = (0, 0, 0, 0, 0, 0)
     allow_upgraders = frozenset({
-        Upgraders.BASIC_SPEED_UPGRADER,  
+        Upgraders.BASIC_SPEED_UPGRADER,
         Upgraders.BASIC_ENERGY_UPGRADER,
         Upgraders.GENERIC_AUTO_EJECTION,
+        Upgraders.GENERIC_AUTO_EJECTION_FLUID,
     })
 
     def __init__(self, dim, x, y, z, block_entity_data):

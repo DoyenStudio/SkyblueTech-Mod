@@ -1,0 +1,20 @@
+{
+    "format_version": "1.10",
+    "minecraft:item": {
+        "components": {
+            "minecraft:max_stack_size": 8,
+            "minecraft:tags": {
+                "tags": [
+                    "skybluetech:upgraders/generic_auto_ejection_fluid"
+                ]
+            },
+            "netease:customtips": {
+                "value": "\n§7自动弹出流体产物。\n§b使其可以自动弹出流体产物到相邻可用容器或机器。\n§e潜行并手持使用可设置弹出方向（默认全向）。"
+            }
+        },
+        "description": {
+            "category": "skybluetech",
+            "identifier": "skybluetech:upgrader_generic_auto_ejection_fluid"
+        }
+    }
+}

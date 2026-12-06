@@ -10,6 +10,7 @@ from . import (
     deepslate_lava_vibrator,
     digger,
     effluent_outfall,
+    electromagnet,
     hover_text_displayer,
     hydroponic_bed,
     hydroponic_bed_sand,

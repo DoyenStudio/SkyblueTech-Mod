@@ -1,0 +1,45 @@
+{
+    "format_version": "1.16.0",
+    "minecraft:entity": {
+        "description": {
+            "identifier": "skybluetech:magnet_structure",
+            "is_spawnable": false,
+            "is_summonable": true,
+            "is_experimental": false
+        },
+        "components": {
+            "minecraft:dimension_bound": {},
+            "minecraft:conditional_bandwidth_optimization": {},
+            "minecraft:collision_box": {
+                "width": 0.2,
+                "height": 0.2
+            },
+            "minecraft:damage_sensor": {
+                "triggers": {
+                    "cause": "all",
+                    "deals_damage": false
+                }
+            },
+            "minecraft:type_family": {
+                "family": [
+                    "magnet_structure",
+                    "inanimate"
+                ]
+            },
+            "minecraft:health": {
+                "value": 2,
+                "max": 2
+            },
+            "minecraft:fire_immune": true,
+            "minecraft:pushable": {
+                "is_pushable": false,
+                "is_pushable_by_piston": false
+            },
+            "minecraft:knockback_resistance": {
+                "value": 1.0
+            },
+            "minecraft:persistent": {}
+        },
+        "events": {}
+    }
+}

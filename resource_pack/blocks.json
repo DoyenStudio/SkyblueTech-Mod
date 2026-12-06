@@ -575,6 +575,26 @@
     "skybluetech:shocker": {
         "sound": "iron"
     },
+    "skybluetech:electromagnet": {
+        "sound": "iron",
+        "textures": {
+            "down": "skybluetech:electromagnet_bottom",
+            "side": "skybluetech:electromagnet_side",
+            "up": "skybluetech:electromagnet_front"
+        }
+    },
+    "skybluetech:magnet_north": {
+        "sound": "iron",
+        "textures": "skybluetech:magnet_north"
+    },
+    "skybluetech:magnet_south": {
+        "sound": "iron",
+        "textures": "skybluetech:magnet_south"
+    },
+    "skybluetech:iron_supporter": {
+        "sound": "iron",
+        "textures": "skybluetech:iron_supporter"
+    },
     "skybluetech:industrial_fan": {
         "client_entity": {
             "identifier": "skybluetech:industrial_fan"

@@ -277,6 +277,24 @@
         "skybluetech:shocker": {
             "textures": "textures/models/shocker_texture"
         },
+        "skybluetech:electromagnet_front": {
+            "textures": "textures/blocks/machinery/electromagnet_front"
+        },
+        "skybluetech:electromagnet_side": {
+            "textures": "textures/blocks/machinery/electromagnet_side"
+        },
+        "skybluetech:electromagnet_bottom": {
+            "textures": "textures/blocks/machinery/electromagnet_bottom"
+        },
+        "skybluetech:magnet_north": {
+            "textures": "textures/blocks/magnet/magnet_north"
+        },
+        "skybluetech:magnet_south": {
+            "textures": "textures/blocks/magnet/magnet_south"
+        },
+        "skybluetech:iron_supporter": {
+            "textures": "textures/blocks/magnet/iron_supporter"
+        },
         "skybluetech:industrial_fan": {
             "textures": "textures/models/industrial_fan_texture"
         },

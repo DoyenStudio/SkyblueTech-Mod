@@ -1,0 +1,23 @@
+{
+    "format_version": "1.10.0",
+    "minecraft:client_entity": {
+        "description": {
+            "identifier": "skybluetech:magnet_structure",
+            "materials": {
+                "default": "armor_stand"
+            },
+            "textures": {
+                "default": "textures/models/model_entity_texture"
+            },
+            "geometry": {
+                "default": "geometry.skybluetech.model_entity"
+            },
+            "render_controllers": [
+                "controller.render.skybluetech.model_entity"
+            ],
+            "scripts": {
+                "should_update_bones_and_effects_offscreen": true
+            }
+        }
+    }
+}

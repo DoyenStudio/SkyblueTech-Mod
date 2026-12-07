@@ -3,7 +3,7 @@ from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
 from skybluetech_scripts.tooldelta.events.server import ServerItemUseOnEvent
 
 from skybluetech_scripts.skybluetech.common.define.id_enum import ObjectUpgraders
-from ...machinery.farming_station import isRipedCrop
+from ...machinery.farming_station import getResetCropAux, isRipedCrop
 from ...machinery.utils.charge import GetCharge, UpdateCharge
 from .register import RegisterItemUseOnCallback
 from .utils import GetUpgraderLevel
@@ -15,8 +15,8 @@ HOE_POWER_COST = 200
 
 
 def getCropsRiped(dim, _x, _y, _z, radius):
-    # type: (int, int, int, int, int) -> list[tuple[int, int, int, int, str]]
-    res = []  # type: list[tuple[int, int, int, int, str]]
+    # type: (int, int, int, int, int) -> list[tuple[int, int, int, int, str, int]]
+    res = []  # type: list[tuple[int, int, int, int, str, int]]
     for x in range(_x - radius, _x + radius + 1):
         for z in range(_z - radius, _z + radius + 1):
             block_id = (CF.CreateBlockInfo(LEVEL_ID).GetBlockNew((x, _y, z), dim) or {}).get("name")
@@ -26,7 +26,7 @@ def getCropsRiped(dim, _x, _y, _z, radius):
             if block_states is None:
                 continue
             if isRipedCrop(block_id, block_states):
-                res.append((dim, x, _y, z, block_id))
+                res.append((dim, x, _y, z, block_id, getResetCropAux(block_id, block_states)))
     return res
 
 
@@ -47,12 +47,13 @@ def onHarvest(event, item_ud, upgrader_ud):
         if charge < POWER_COST:
             return
         charge -= POWER_COST
-        for dim, x, y, z, block_id in crops_riped:
+        for dim, x, y, z, block_id, reset_aux in crops_riped:
             CF.CreateBlockInfo(LEVEL_ID).SetBlockNew(
                 (x, y, z),
-                {"name": block_id, "aux": 0},
+                {"name": block_id, "aux": reset_aux},
                 1,
                 dimensionId=dim,
+                isLegacy=bool(reset_aux),
             )
         UpdateCharge(item, charge)
         CF.CreateItem(event.entityId).SpawnItemToPlayerCarried(item.marshal(), event.entityId)

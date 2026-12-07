@@ -1,0 +1,29 @@
+{
+    "format_version": "1.20.10",
+    "minecraft:recipe_shaped": {
+        "description": {
+            "identifier": "skybluetech:item_pipe_invar_craft"
+        },
+        "key": {
+            "A": {
+                "tag": "common:invar_plate"
+            },
+            "B": {
+                "item": "minecraft:dropper"
+            }
+        },
+        "pattern": [
+            " A ",
+            "ABA",
+            " A "
+        ],
+        "result": {
+            "count": 2,
+            "data": 0,
+            "item": "skybluetech:item_transport_cable_invar"
+        },
+        "tags": [
+            "crafting_table"
+        ]
+    }
+}

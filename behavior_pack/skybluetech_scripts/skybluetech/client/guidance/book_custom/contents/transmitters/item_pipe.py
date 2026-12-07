@@ -16,10 +16,14 @@ item_pipe_entry = PageGroup(
         ),
         TextPage(
             "配方查询",
-            '<item id="{steel}"><link id="steel" text="钢制物品管道">'.format(
-                steel=id_enum.ItemPipe.STEEL
+            '<item id="{steel}"><link id="steel" text="钢制物品管道">\n<item id="{invar}"><link id="invar" text="殷钢物品管道">'.format(
+                steel=id_enum.ItemPipe.STEEL,
+                invar=id_enum.ItemPipe.INVAR,
             ),
-            hyperlink_cbs={"steel": lambda _: CheckRecipe(id_enum.ItemPipe.STEEL)},
+            hyperlink_cbs={
+                "steel": lambda _: CheckRecipe(id_enum.ItemPipe.STEEL),
+                "invar": lambda _: CheckRecipe(id_enum.ItemPipe.INVAR),
+            },
         ),
     ],
 )

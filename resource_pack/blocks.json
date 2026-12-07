@@ -1477,6 +1477,9 @@
             "up": "skybluetech:item_spreader_top"
         }
     },
+    "skybluetech:item_transport_cable_invar": {
+        "sound": "stone"
+    },
     "skybluetech:item_transport_cable_steel": {
         "sound": "stone"
     },

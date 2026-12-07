@@ -1142,6 +1142,9 @@
         "skybluetech:item_spreader_top": {
             "textures": "textures/blocks/machinery/item_spreader_top"
         },
+        "skybluetech:item_transport_cable_invar": {
+            "textures": "textures/transmitters/item_pipe_invar_texture"
+        },
         "skybluetech:item_transport_cable_steel": {
             "textures": "textures/transmitters/item_pipe_steel_texture"
         },

@@ -36,6 +36,14 @@
                 "skybluetech:pipe_chemical",
                 "skybluetech:pipe_ultraheatinum"
             ]
+        },
+        {
+            "group_name": "itemGroup.skybluetech.item_pipe",
+            "icon": "skybluetech:item_transport_cable_steel",
+            "list": [
+                "skybluetech:item_transport_cable_steel",
+                "skybluetech:item_transport_cable_invar"
+            ]
         }
     ]
 }

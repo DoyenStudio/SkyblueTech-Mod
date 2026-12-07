@@ -1,7 +1,7 @@
 {
     "category": [
         {
-            "icon": "textures/icon/icon",
+            "icon": "textures/items/control_circuit_basic",
             "labelText": "itemCategory.name.skybluetech",
             "name": "skybluetech"
         }

@@ -1,8 +1,8 @@
 {
     "node_ID": "skybluetech:intro",
     "title": "蔚蓝科技 · 第三版集成工业指南",
-    "unfinished_icon": "textures/icon/icon",
-    "finished_icon": "textures/icon/icon",
+    "unfinished_icon": "textures/items/control_circuit_basic",
+    "finished_icon": "textures/items/control_circuit_basic",
     "use_default_icon_background": true,
     "goal_details": {
         "item_dict": {

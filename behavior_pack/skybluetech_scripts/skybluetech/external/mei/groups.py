@@ -22,9 +22,10 @@ def _ids(*names):  # type: (str) -> tuple
 
 SHARED = (
     ("mei:group.ingot", "mei.group.ingot", _ids(
-        "aluminum_ingot", "tin_ingot", "lead_ingot", "silver_ingot", "nickel_ingot", "platinum_ingot", "titanium_ingot",
-        "refined_iron_ingot", "bronze_ingot", "invar_ingot", "steel_ingot", "alumite_ingot", "light_skyblue_ingot",
-        "soldering_ingot", "cupronickel_ingot", "ultraheatinum_ingot", "superconduct_ingot")),
+        "aluminum_ingot", "tin_ingot", "lead_ingot", "silver_ingot", "nickel_ingot", "platinum_ingot", "palladium_ingot",
+        "titanium_ingot", "refined_iron_ingot", "bronze_ingot", "invar_ingot", "steel_ingot", "alumite_ingot",
+        "light_skyblue_ingot", "soldering_ingot", "cupronickel_ingot", "ultraheatinum_ingot", "superconduct_ingot",
+        "enhanced_alloy_ingot")),
     ("mei:group.raw_ore", "mei.group.raw_ore", _ids(
         "raw_aluminum", "raw_tin", "raw_lead", "raw_silver", "raw_nickel", "raw_platinum", "raw_titanium", "raw_uranium")),
     ("mei:group.raw_ore_block", "mei.group.raw_ore_block", _ids(
@@ -103,24 +104,26 @@ OWN = (
         "alloy_furnace", "compressor", "distillation_chamber", "electric_crafter", "electrolyzer", "high_temp_electrolyzer",
         "engraver", "fluid_condenser", "industrial_centrifuge_downside", "flotation_machine", "freezer", "heat_melting_chamber", "thermal_cracker", "small_chemical_reactor", "hydroponic_base", "hydroponic_bed",
         "hydroponic_bed_sand", "macerator", "magma_centrifuge", "magma_furnace", "metal_press", "mixed_macerator", "mixer",
-        "oil_extractor", "precision_cutter", "redstone_furnace", "sawmill", "template_assembler")),
+        "oil_extractor", "precision_cutter", "redstone_furnace", "sawmill", "specialized_growth_base",
+        "specialized_growth_chamber", "template_assembler")),
     ("skybluetech:group.machinery_energy", "itemGroup.skybluetech.machinery_energy", _ids(
         "charger", "creative_power_acceptor", "redstoneflux_brake", "rf_repeater_plant")),
     ("skybluetech:group.machinery_logistics", "itemGroup.skybluetech.machinery_logistics", _ids(
         "item_splitter", "item_spreader", "fluid_splitter", "fluid_avg_splitter")),
     ("skybluetech:group.machinery_source_extraction", "itemGroup.skybluetech.machinery_source_extraction", _ids(
-        "air_compressor", "digger", "farming_station", "forester", "mini_miner", "pump")),
+        "air_compressor", "digger", "farming_station", "forester", "miner", "mini_miner", "pump")),
     ("skybluetech:group.machinery_generator", "itemGroup.skybluetech.machinery_generator", _ids(
         "creative_generator", "gas_burning_generator", "geothermal_generator", "oilfuel_generator", "reacting_thermal_generator",
         "redstone_generator", "solar_panel", "thermal_generator", "wind_generator")),
     ("skybluetech:group.machinery_thermal", "itemGroup.skybluetech.machinery_thermal", _ids(
-        "electric_heater", "infrared_heat_generator", "fuel_heater")),
+        "electric_heater", "infrared_heat_generator", "fuel_heater", "heat_conductor")),
     ("skybluetech:group.machinery_misc", "itemGroup.skybluetech.machinery_misc", _ids(
-        "deepslate_lava_vibrator", "effluent_outfall", "hover_text_displayer", "lexical_transmuter")),
+        "deepslate_lava_vibrator", "hover_text_displayer", "industrial_fan", "air_vent", "effluent_outfall",
+        "shocker", "electromagnet", "lexical_transmuter")),
     ("skybluetech:group.plates", "itemGroup.skybluetech.plates", _ids(
-        "aluminum_plate", "copper_plate", "iron_plate", "gold_plate", "tin_plate", "lead_plate", "silver_plate",
-        "nickel_plate", "platinum_plate", "titanium_plate", "alumite_plate", "bronze_plate", "invar_plate", "steel_plate",
-        "cupronickel_plate", "ultraheatinum_plate", "superconduct_plate")),
+        "aluminum_plate", "copper_plate", "iron_plate", "gold_plate", "tin_plate", "skyblue_plate", "lead_plate",
+        "silver_plate", "nickel_plate", "platinum_plate", "titanium_plate", "alumite_plate", "bronze_plate",
+        "invar_plate", "steel_plate", "cupronickel_plate", "ultraheatinum_plate", "superconduct_plate")),
     ("skybluetech:group.fine_concentrates", "itemGroup.skybluetech.fine_concentrates", _ids(
         "fine_iron_conc", "fine_copper_conc", "fine_gold_conc", "fine_aluminum_conc", "fine_tin_conc",
         "fine_lead_conc", "fine_silver_conc", "fine_nickel_conc", "fine_platinum_conc", "fine_titanium_conc")),
@@ -137,11 +140,15 @@ OWN = (
         "steel_stick", "iron_stick", "superconduct_stick")),
     ("skybluetech:group.tanks", "itemGroup.skybluetech.tanks", _ids(
         "tank_bronze", "tank_invar", "tank_steel", "tank_platinum", "tank_creative")),
+    ("skybluetech:group.transmit_belt", "itemGroup.skybluetech.transmit_belt", _ids(
+        "transmit_belt", "detector_belt", "extractor_belt", "inserter_belt")),
     ("skybluetech:group.wire", "itemGroup.skybluetech.wire", _ids(
         "wire_tin", "wire_insulated_tin", "wire_copper", "wire_insulated_copper", "wire_silver", "wire_insulated_silver",
         "wire_superconduct", "wire_insulated_superconduct", "wire_creative", "wire_insulated_creative")),
     ("skybluetech:group.fluid_pipe", "itemGroup.skybluetech.fluid_pipe", _ids(
         "pipe_bronze", "pipe_cupronickel", "pipe_acidproof", "pipe_chemical", "pipe_ultraheatinum")),
+    ("skybluetech:group.item_pipe", "itemGroup.skybluetech.item_pipe", _ids(
+        "item_transport_cable_steel", "item_transport_cable_invar")),
     ("skybluetech:group.upgraders", "itemGroup.skybluetech.upgraders", _ids(
         "upgrader_plate_empty", "upgrader_basic_energy", "upgrader_basic_speed", "upgrader_generic_split",
         "upgrader_generic_expansion", "upgrader_generic_auto_ejection", "upgrader_generic_auto_ejection_fluid", "upgrader_generic_autostop",

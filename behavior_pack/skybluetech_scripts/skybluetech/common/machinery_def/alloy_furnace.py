@@ -167,4 +167,23 @@ recipes = RecipesCollection(
         },
         {4: Output(Ingots.ULTRAHEATINUM, 1)},
     ),
+    # enhanced alloy
+    ingot_rcp(
+        {
+            0: Input(IngotTag.INVAR, is_tag=True),
+            1: Input(IngotTag.TITANIUM, is_tag=True),
+            2: Input(DustTag.ANCIENT_DEBRIS, is_tag=True),
+            3: Input(DustTag.OBSIDIAN, is_tag=True),
+        },
+        {4: Output(Ingots.ENHANCED_ALLOY, 1)},
+    ),
+    dust_rcp(
+        {
+            0: Input(DustTag.INVAR, is_tag=True),
+            1: Input(DustTag.TITANIUM, is_tag=True),
+            2: Input(DustTag.ANCIENT_DEBRIS, is_tag=True),
+            3: Input(DustTag.OBSIDIAN, is_tag=True),
+        },
+        {4: Output(Ingots.ENHANCED_ALLOY, 1)},
+    ),
 )  # type: RecipesCollection[MachineRecipe]

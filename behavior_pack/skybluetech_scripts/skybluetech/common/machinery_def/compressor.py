@@ -45,6 +45,7 @@ recipes = RecipesCollection(
     preset_tagged(IngotTag.CUPRONICKEL, Plates.CUPRONICKEL),
     preset_tagged(IngotTag.ULTRAHEATINUM, Plates.ULTRAHEATINUM),
     preset_tagged(IngotTag.SUPERCONDUCT, Plates.SUPERCONDUCT),
+    preset_tagged(IngotTag.ENHANCED_ALLOY, Plates.ENHANCED_ALLOY),
     # other
     preset_tagged(RAW_PAPER, "minecraft:paper"),
     CompressorRecipe(

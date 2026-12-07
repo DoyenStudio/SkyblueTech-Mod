@@ -124,7 +124,7 @@ OWN = (
     ("skybluetech:group.plates", "itemGroup.skybluetech.plates", _ids(
         "aluminum_plate", "copper_plate", "iron_plate", "gold_plate", "tin_plate", "skyblue_plate", "lead_plate",
         "silver_plate", "nickel_plate", "platinum_plate", "titanium_plate", "alumite_plate", "bronze_plate",
-        "invar_plate", "steel_plate", "cupronickel_plate", "ultraheatinum_plate", "superconduct_plate")),
+        "invar_plate", "steel_plate", "cupronickel_plate", "ultraheatinum_plate", "superconduct_plate", "enhanced_alloy_plate")),
     ("skybluetech:group.fine_concentrates", "itemGroup.skybluetech.fine_concentrates", _ids(
         "fine_iron_conc", "fine_copper_conc", "fine_gold_conc", "fine_aluminum_conc", "fine_tin_conc",
         "fine_lead_conc", "fine_silver_conc", "fine_nickel_conc", "fine_platinum_conc", "fine_titanium_conc")),
@@ -138,7 +138,7 @@ OWN = (
         "magnesium_hydroxide_cake")),
     ("skybluetech:group.metal_sticks", "itemGroup.name.metal_sticks", _ids(
         "aluminum_stick", "copper_stick", "tin_stick", "silver_stick", "platinum_stick", "bronze_stick", "invar_stick", "cupronickel_stick",
-        "steel_stick", "iron_stick", "superconduct_stick")),
+        "steel_stick", "iron_stick", "superconduct_stick", "enhanced_alloy_stick")),
     ("skybluetech:group.tanks", "itemGroup.skybluetech.tanks", _ids(
         "tank_bronze", "tank_invar", "tank_steel", "tank_platinum", "tank_creative")),
     ("skybluetech:group.transmit_belt", "itemGroup.skybluetech.transmit_belt", _ids(

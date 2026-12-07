@@ -397,6 +397,15 @@
         "skybluetech:electric_motor": {
             "textures": "textures/items/electric_motor"
         },
+        "skybluetech:enhanced_alloy_ingot": {
+            "textures": "textures/items/ingots/enhanced_alloy_ingot"
+        },
+        "skybluetech:enhanced_alloy_plate": {
+            "textures": "textures/items/plates/enhanced_alloy_plate"
+        },
+        "skybluetech:enhanced_alloy_stick": {
+            "textures": "textures/items/sticks/enhanced_alloy_stick"
+        },
         "skybluetech:energy_bar_0": {
             "textures": "textures/misc/energy_bar/energy_bar_0"
         },

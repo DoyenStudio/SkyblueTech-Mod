@@ -19,6 +19,7 @@ class IngotTag:
     CUPRONICKEL = "common:cupronickel_ingot"
     ULTRAHEATINUM = "common:ultraheatinum_ingot"
     SUPERCONDUCT = "common:superconduct_ingot"
+    ENHANCED_ALLOY = "common:enhanced_alloy_ingot"
 
 
 class DustTag:
@@ -85,6 +86,7 @@ class PlateTag:
     CUPRONICKEL = "common:cupronickel_plate"
     SUPERCONDUCT = "common:superconduct_plate"
     ULTRAHEATINUM = "common:ultraheatinum_plate"
+    ENHANCED_ALLOY = "common:enhanced_alloy_plate"
 
 class StickTag:
     COPPER = "common:copper_stick"
@@ -101,6 +103,7 @@ class StickTag:
     INVAR = "common:invar_stick"
     CUPRONICKEL = "common:cupronickel_stick"
     SUPERCONDUCT = "common:superconduct_stick"
+    ENHANCED_ALLOY = "common:enhanced_alloy_stick"
 
 
 class Wrench:

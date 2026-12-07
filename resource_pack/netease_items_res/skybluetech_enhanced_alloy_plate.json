@@ -1,0 +1,11 @@
+{
+    "format_version": "1.10",
+    "minecraft:item": {
+        "components": {
+            "minecraft:icon": "skybluetech:enhanced_alloy_plate"
+        },
+        "description": {
+            "identifier": "skybluetech:enhanced_alloy_plate"
+        }
+    }
+}

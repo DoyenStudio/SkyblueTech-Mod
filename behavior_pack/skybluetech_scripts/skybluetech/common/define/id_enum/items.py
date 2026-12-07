@@ -124,6 +124,7 @@ class Ingots(SimpleEnum):
     CUPRONICKEL = "skybluetech:cupronickel_ingot"
     ULTRAHEATINUM = "skybluetech:ultraheatinum_ingot"
     SUPERCONDUCT = "skybluetech:superconduct_ingot"
+    ENHANCED_ALLOY = "skybluetech:enhanced_alloy_ingot"
 
 
 class InscriberPress(SimpleEnum):
@@ -199,6 +200,7 @@ class Plates(SimpleEnum):
     CUPRONICKEL = "skybluetech:cupronickel_plate"
     ULTRAHEATINUM = "skybluetech:ultraheatinum_plate"
     SUPERCONDUCT = "skybluetech:superconduct_plate"
+    ENHANCED_ALLOY = "skybluetech:enhanced_alloy_plate"
     HDPE = "skybluetech:hdpe_plate"
 
 
@@ -246,6 +248,7 @@ class Sticks(SimpleEnum):
     INVAR = "skybluetech:invar_stick"
     CUPRONICKEL = "skybluetech:cupronickel_stick"
     SUPERCONDUCT = "skybluetech:superconduct_stick"
+    ENHANCED_ALLOY = "skybluetech:enhanced_alloy_stick"
 
 
 class Upgraders(SimpleEnum):

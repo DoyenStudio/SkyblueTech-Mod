@@ -21,7 +21,8 @@
                 "skybluetech:soldering_ingot",
                 "skybluetech:cupronickel_ingot",
                 "skybluetech:ultraheatinum_ingot",
-                "skybluetech:superconduct_ingot"
+                "skybluetech:superconduct_ingot",
+                "skybluetech:enhanced_alloy_ingot"
             ]
         },
         {
@@ -70,7 +71,8 @@
                 "skybluetech:cupronickel_stick",
                 "skybluetech:steel_stick",
                 "skybluetech:iron_stick",
-                "skybluetech:superconduct_stick"
+                "skybluetech:superconduct_stick",
+                "skybluetech:enhanced_alloy_stick"
             ]
         },
         {
@@ -118,7 +120,8 @@
                 "skybluetech:steel_plate",
                 "skybluetech:cupronickel_plate",
                 "skybluetech:ultraheatinum_plate",
-                "skybluetech:superconduct_plate"
+                "skybluetech:superconduct_plate",
+                "skybluetech:enhanced_alloy_plate"
             ]
         }
     ]

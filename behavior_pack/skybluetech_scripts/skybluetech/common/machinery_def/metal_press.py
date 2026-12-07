@@ -109,4 +109,13 @@ recipes = RecipesCollection(
         tick_duration=60,
         power_cost=50,
     ),
+    MetalPressRecipe(
+        fluids.CommonOil.LUBRICANT,
+        10,
+        [Input(Ingots.ENHANCED_ALLOY, 1), Input(INSCRIBER_PRESS_STICK, 0)],
+        Sticks.ENHANCED_ALLOY,
+        2,
+        tick_duration=60,
+        power_cost=50,
+    ),
 )  # type: RecipesCollection[MachineRecipe]

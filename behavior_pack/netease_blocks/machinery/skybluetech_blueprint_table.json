@@ -38,7 +38,7 @@
         },
         "description": {
             "base_block": "netease_container",
-            "category": "none",
+            "category": "skybluetech",
             "identifier": "skybluetech:blueprint_table",
             "traits": {
                 "minecraft:placement_direction": {

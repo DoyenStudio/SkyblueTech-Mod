@@ -1,10 +1,13 @@
 # coding=utf-8
 """Version 1. Cells use y, x, z order, with z changing fastest."""
+import base64
+import hashlib
 import re
 import struct
+import time
 import zlib
 from itertools import groupby
-from skybluetech_scripts.tooldelta.utils.py_comp import py2_unicode, py2_xrange
+from skybluetech_scripts.tooldelta.utils.py_comp import py2_long, py2_unicode, py2_xrange
 
 LIMIT = (64, 32, 64)
 DIRECTIONS = ("north", "east", "south", "west")
@@ -14,10 +17,178 @@ BASE91 = ('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
 BASE91_DIGITS = dict((ch, i) for i, ch in enumerate(BASE91))
 NAME = re.compile(r"^[a-z0-9_.-]+:[a-z0-9_./-]+\Z")
 MAX_BYTES = 2 * 1024 * 1024
+MAX_BLOB_BYTES = 48 * 1024
+MAX_B64_CHARS = ((MAX_BLOB_BYTES + 2) // 3) * 4 + 16
+MAX_NAME_LENGTH = 24
+NET_CHUNK_SIZE = 16000
+MAX_NET_CHUNKS = (MAX_B64_CHARS + NET_CHUNK_SIZE - 1) // NET_CHUNK_SIZE + 2
+LOCAL_MAX_ENTRIES = 64
+PUBLIC_MAX_ENTRIES = 100
 
 
 def as_text(value):
-    return value if isinstance(value, py2_unicode) else value.decode("utf-8")
+    if value is None:
+        return py2_unicode("")
+    return value if isinstance(value, py2_unicode) else value.decode("utf-8", "ignore")
+
+
+def as_utf8(value):
+    if value is None:
+        return ""
+    if isinstance(value, py2_unicode):
+        return value.encode("utf-8") if py2_unicode is not str else value
+    return value
+
+
+def normalize_name(value, default="未命名蓝图"):
+    text = as_text(value)
+    cleaned = []
+    skip_code = False
+    for ch in text:
+        if skip_code:
+            skip_code = False
+            continue
+        if ch == u"\u00a7":
+            skip_code = True
+            continue
+        if ch in (py2_unicode("\r"), py2_unicode("\n"), py2_unicode("\t")):
+            cleaned.append(py2_unicode(" "))
+        elif ord(ch) >= 32 and ord(ch) != 127:
+            cleaned.append(ch)
+    result = py2_unicode("").join(cleaned).strip()
+    if not result:
+        result = as_text(default)
+    if len(result) > MAX_NAME_LENGTH:
+        result = result[:MAX_NAME_LENGTH]
+    return as_utf8(result)
+
+
+def blob_hash(blob):
+    return str(hashlib.new("md5", bytes(blob)).hexdigest()[:16])
+
+
+def encode_blob(blob):
+    raw = bytes(blob)
+    if not 0 < len(raw) <= MAX_BLOB_BYTES:
+        raise ValueError("size")
+    encoded = base64.b64encode(raw)
+    return encoded.decode("ascii") if not isinstance(encoded, str) else encoded
+
+
+def decode_snapshot(encoded):
+    if not isinstance(encoded, (str, py2_unicode)):
+        raise ValueError("format")
+    text = as_text(encoded).strip()
+    if not 0 < len(text) <= MAX_B64_CHARS:
+        raise ValueError("size")
+    try:
+        raw_ascii = text.encode("ascii")
+        blob = base64.b64decode(raw_ascii)
+    except (UnicodeEncodeError, TypeError, ValueError):
+        raise ValueError("base64")
+    if not 0 < len(blob) <= MAX_BLOB_BYTES:
+        raise ValueError("size")
+    try:
+        snapshot = unpack(blob)
+    except (zlib.error, struct.error):
+        raise ValueError("gzip")
+    return blob, snapshot
+
+
+def decode_blob(encoded):
+    blob, _ = decode_snapshot(encoded)
+    return blob
+
+
+def summarize_snapshot(snapshot):
+    size, _, _, groups = snapshot
+    blocks = 0
+    ordered = []
+    for (name, aux), indices in groups.items():
+        count = len(indices)
+        blocks += count
+        ordered.append((count, name, aux))
+    ordered.sort(key=lambda item: (-item[0], item[1], item[2]))
+    return {
+        "size": [int(size[0]), int(size[1]), int(size[2])],
+        "blocks": int(blocks),
+        "material_types": len(groups),
+        "top_blocks": [[name, int(aux)] for _, name, aux in ordered[:5]],
+    }
+
+
+def format_size_label(size):
+    if isinstance(size, (list, tuple)) and len(size) == 3:
+        return "%d×%d×%d" % (int(size[0]), int(size[1]), int(size[2]))
+    return "?"
+
+
+def format_bytes(byte_size):
+    byte_size = int(byte_size or 0)
+    if byte_size < 1024:
+        return "%d B" % byte_size
+    return "%.1f KB" % (byte_size / 1024.0)
+
+
+def split_chunks(text, chunk_size=NET_CHUNK_SIZE):
+    text = as_utf8(text)
+    if not text:
+        return [""]
+    return [text[i:i + chunk_size] for i in py2_xrange(0, len(text), chunk_size)]
+
+
+class ChunkAssembler(object):
+    def __init__(self, max_pending=4, ttl=15.0):
+        self.max_pending = max_pending
+        self.ttl = ttl
+        self._pending = {}
+
+    def _prune(self, now):
+        expired = [key for key, item in self._pending.items() if now - item["ts"] > self.ttl]
+        for key in expired:
+            self._pending.pop(key, None)
+
+    def feed(self, owner, tx_id, index, total, chunk, meta=None):
+        now = time.time()
+        self._prune(now)
+        if (not isinstance(tx_id, (str, py2_unicode)) or not tx_id
+                or isinstance(index, bool) or isinstance(total, bool)
+                or not isinstance(index, (int, py2_long)) or not isinstance(total, (int, py2_long))
+                or not 1 <= total <= MAX_NET_CHUNKS or not 0 <= index < total
+                or not isinstance(chunk, (str, py2_unicode))
+                or len(chunk) > NET_CHUNK_SIZE + 64):
+            raise ValueError("chunk")
+        index = int(index)
+        total = int(total)
+        key = (owner, as_utf8(tx_id))
+        entry = self._pending.get(key)
+        if entry is None:
+            owner_keys = [k for k in self._pending if k[0] == owner]
+            if len(owner_keys) >= self.max_pending:
+                oldest = min(owner_keys, key=lambda k: self._pending[k]["ts"])
+                self._pending.pop(oldest, None)
+            entry = {"total": total, "parts": {}, "meta": meta, "ts": now}
+            self._pending[key] = entry
+        elif entry["total"] != total:
+            self._pending.pop(key, None)
+            raise ValueError("chunk_total")
+        else:
+            entry["ts"] = now
+            if meta is not None and entry["meta"] is None:
+                entry["meta"] = meta
+        entry["parts"][index] = as_utf8(chunk)
+        if len(entry["parts"]) < total:
+            return None, None
+        self._pending.pop(key, None)
+        joined = "".join(entry["parts"][i] for i in py2_xrange(total))
+        return joined, entry["meta"]
+
+    def drop_owner(self, owner):
+        for key in [k for k in self._pending if k[0] == owner]:
+            self._pending.pop(key, None)
+
+    def clear(self):
+        self._pending.clear()
 
 
 def bounds(first, last):

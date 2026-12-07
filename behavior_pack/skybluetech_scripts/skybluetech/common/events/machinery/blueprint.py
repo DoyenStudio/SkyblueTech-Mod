@@ -1,6 +1,6 @@
 # coding=utf-8
 from .basic import MachineryOperationC2S
-from skybluetech_scripts.tooldelta.events import CustomS2CEvent
+from skybluetech_scripts.tooldelta.events import CustomC2SEvent, CustomS2CEvent
 
 
 class BlueprintAction(MachineryOperationC2S):
@@ -27,3 +27,34 @@ class BlueprintUpdate(CustomS2CEvent):
     @classmethod
     def unmarshal(cls, data):
         return cls(data["location"], data["action"], data["value"])
+
+
+class BlueprintLibraryReq(CustomC2SEvent):
+    name = "st:BlueprintLibReq"
+
+    def __init__(self, action, payload=None, player_id=""):
+        self.action = action
+        self.payload = payload
+        self.player_id = player_id
+
+    def marshal(self):
+        return {"action": self.action, "payload": self.payload}
+
+    @classmethod
+    def unmarshal(cls, data):
+        return cls(data["action"], data.get("payload"), data.get("__id__", ""))
+
+
+class BlueprintLibraryResp(CustomS2CEvent):
+    name = "st:BlueprintLibResp"
+
+    def __init__(self, action, payload=None):
+        self.action = action
+        self.payload = payload
+
+    def marshal(self):
+        return {"action": self.action, "payload": self.payload}
+
+    @classmethod
+    def unmarshal(cls, data):
+        return cls(data["action"], data.get("payload"))

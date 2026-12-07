@@ -1,10 +1,10 @@
 # coding=utf-8
 from collections import Counter
 from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
-from ....common.define.id_enum import Machinery
-from ....common.define.machinery import LAYERED_MACHINE_HEIGHTS
-from ....common.utils import blueprint as bp
-from .bans import is_machine_banned
+from .....common.define.id_enum import Machinery
+from .....common.define.machinery import LAYERED_MACHINE_HEIGHTS
+from .....common.utils import blueprint as bp
+from ..bans import is_machine_banned
 
 AIR = "minecraft:air"
 ALLOWED_MOD_PREFIXES = {"skybluetech:"}

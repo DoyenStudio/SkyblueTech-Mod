@@ -1,11 +1,11 @@
 # coding=utf-8
 from collections import Counter
 from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
-from ....common.utils import blueprint as bp
-from .blueprint_layout import (
+from .....common.utils import blueprint as bp
+from .layout import (
     AIR, Variant, Layout, allowed_block, inspect_unit, is_secondary_layer, loaded, legacy_aux, bed_color,
 )
-from .blueprint_inventory import reserve, consume, refund
+from .inventory import reserve, consume, refund
 
 CHECK_BATCH = 192
 BUILD_BATCH = 24
@@ -85,18 +85,30 @@ def capture(machine, player, target):
     if not groups:
         raise ValueError("没有可保存的完整方块")
     blob = bp.pack(*snapshot)
-    machine.save_snapshot(blob)
-    machine.bdata["bp_output"] = ""
+    if len(blob) > bp.MAX_BLOB_BYTES:
+        raise ValueError("选区数据超过上限（%.1f KB / %d KB）" % (len(blob) / 1024.0, bp.MAX_BLOB_BYTES // 1024))
+    machine.save_blob("bp_snapshot", blob)
     machine.saved_counts = layout.counts
-    machine.status = "已保存选区"
+    machine.saved_meta = {
+        "size": [int(size[0]), int(size[1]), int(size[2])],
+        "blocks": int(sum(len(v) for v in groups.values())),
+        "material_types": len(layout.counts),
+        "hash": bp.blob_hash(blob),
+        "byte_size": len(blob),
+        "suggested_name": "蓝图_" + bp.format_size_label(size),
+    }
+    machine.status = "已采集选区（%s · %d 方块）" % (
+        bp.format_size_label(size),
+        machine.saved_meta["blocks"],
+    )
     if skipped:
-        machine.status += "，已忽略：" + "、".join("%s ×%d" % pair for pair in sorted(skipped.items()))
+        machine.status += "，已忽略 %d 种不支持方块" % len(skipped)
     machine.notice(player, machine.status)
     machine.reopen(player)
 
 
 def examine(machine, player, start):
-    code = machine.draft()
+    blob = machine.load_blob("bp_build")
     layout = machine.layout
     needed, planned = Counter(), bytearray((len(layout.units) + 7) // 8)
     conflict = None
@@ -112,18 +124,21 @@ def examine(machine, player, start):
         if (index + 1) % CHECK_BATCH == 0:
             yield
     machine.needs = needed
-    machine.status = "方块冲突 %s" % (conflict,) if conflict else ""
-    if not needed:
+    machine.conflict = ("(%d, %d, %d)" % conflict) if conflict else ""
+    machine.status = ("方块冲突 %s" % machine.conflict) if conflict else ""
+    if not needed and not conflict:
         machine.status = "蓝图已全部搭建"
     if start and not conflict:
         if not machine.ui_sync.PlayerInSync(player):
             return
         if not needed:
             machine.status = "蓝图已全部搭建"
+        elif not blob:
+            machine.status = "当前蓝图数据已失效"
         else:
             escrow = []
             if reserve(player, needed, escrow):
-                machine.start_job(player, code, planned, escrow)
+                machine.start_job(player, blob, planned, escrow)
             else:
                 machine.status = "背包材料不足或槽位已变化"
                 machine.return_stacks(player, escrow)
@@ -195,3 +210,4 @@ def build_batch(machine):
         job["index"] += 1
     if job["index"] != previous_index:
         machine.checkpoint()
+        machine.maybe_publish_progress()

@@ -1,34 +1,37 @@
 {
-    "action@common.button": {
+    "namespace": "BlueprintTableUI",
+    "top_tab@common.button": {
         "type": "button",
         "$control_alpha": 1.0,
-        "$default_texture": "textures/ui/skybluetech/button_default",
-        "$hover_texture": "textures/ui/skybluetech/button_hovered",
-        "$label_color": [
-            1,
-            1,
-            1
+        "$tab_default|default": "textures/ui/TabTopBack",
+        "$tab_hover|default": "textures/ui/TabTopBackHover",
+        "$tab_pressed|default": "textures/ui/TabTopFront",
+        "$tab_icon|default": "textures/ui/icon_recipe_construction",
+        "$tab_text|default": "",
+        "$tab_label_color|default": [
+            0.88,
+            0.88,
+            0.88
         ],
-        "$label_font_scale_factor": 1.0,
-        "$label_font_size": "normal",
-        "$label_layer": 3,
-        "$label_offset": [
-            0,
-            0
-        ],
+        "$event|default": "#Blueprint.tab_build",
         "$pressed_button_name": "$event",
-        "$pressed_texture": "textures/ui/skybluetech/button_pressed",
-        "$texture_layer": 2,
-        "layer": 3,
+        "anchor_from": "top_left",
+        "anchor_to": "top_left",
+        "size": [
+            84,
+            24
+        ],
+        "layer": 1,
+        "sound_name": "random.click",
         "button_mappings": [
             {
-                "to_button_id": "$event",
                 "from_button_id": "button.menu_select",
+                "to_button_id": "$event",
                 "mapping_type": "pressed"
             },
             {
-                "to_button_id": "$event",
                 "from_button_id": "button.menu_ok",
+                "to_button_id": "$event",
                 "mapping_type": "pressed"
             }
         ],
@@ -43,7 +46,10 @@
                         "100%",
                         "100%"
                     ],
-                    "texture": "$default_texture"
+                    "layer": 1,
+                    "texture": "$tab_default",
+                    "keep_ratio": false,
+                    "fill": true
                 }
             },
             {
@@ -53,7 +59,10 @@
                         "100%",
                         "100%"
                     ],
-                    "texture": "$hover_texture"
+                    "layer": 1,
+                    "texture": "$tab_hover",
+                    "keep_ratio": false,
+                    "fill": true
                 }
             },
             {
@@ -63,46 +72,379 @@
                         "100%",
                         "100%"
                     ],
-                    "texture": "$pressed_texture"
+                    "layer": 1,
+                    "texture": "$tab_pressed",
+                    "keep_ratio": false,
+                    "fill": true
                 }
             },
             {
-                "button_label@netease_editor_template_namespace.button_label": {}
+                "icon": {
+                    "type": "image",
+                    "anchor_from": "left_middle",
+                    "anchor_to": "left_middle",
+                    "offset": [
+                        7,
+                        -2
+                    ],
+                    "size": [
+                        12,
+                        12
+                    ],
+                    "layer": 3,
+                    "texture": "$tab_icon"
+                }
+            },
+            {
+                "label": {
+                    "type": "label",
+                    "anchor_from": "left_middle",
+                    "anchor_to": "left_middle",
+                    "offset": [
+                        22,
+                        -2
+                    ],
+                    "size": [
+                        "100% - 26px",
+                        12
+                    ],
+                    "layer": 3,
+                    "color": "$tab_label_color",
+                    "font_type": "default",
+                    "font_scale_factor": 0.9,
+                    "shadow": false,
+                    "text": "$tab_text",
+                    "text_alignment": "left"
+                }
             }
         ]
     },
-    "cell": {
+    "icon_action_btn@common.button": {
+        "type": "button",
+        "$control_alpha": 1.0,
+        "$default_texture|default": "textures/ui/skybluetech/button_default",
+        "$hover_texture|default": "textures/ui/skybluetech/button_hovered",
+        "$pressed_texture|default": "textures/ui/skybluetech/button_pressed",
+        "$btn_icon|default": "textures/ui/icon_import",
+        "$btn_icon_size|default": [
+            12,
+            12
+        ],
+        "$btn_icon_offset|default": [
+            5,
+            0
+        ],
+        "$btn_text|default": "",
+        "$btn_text_color|default": [
+            0.22,
+            0.22,
+            0.22
+        ],
+        "$btn_text_offset|default": [
+            20,
+            0
+        ],
+        "$btn_text_scale|default": 0.88,
+        "$btn_text_shadow|default": false,
+        "$event|default": "#Blueprint.noop",
+        "$pressed_button_name": "$event",
+        "anchor_from": "top_left",
+        "anchor_to": "top_left",
+        "layer": 3,
+        "sound_name": "random.click",
+        "button_mappings": [
+            {
+                "from_button_id": "button.menu_select",
+                "to_button_id": "$event",
+                "mapping_type": "pressed"
+            },
+            {
+                "from_button_id": "button.menu_ok",
+                "to_button_id": "$event",
+                "mapping_type": "pressed"
+            }
+        ],
+        "default_control": "default",
+        "hover_control": "hover",
+        "pressed_control": "pressed",
+        "controls": [
+            {
+                "default": {
+                    "type": "image",
+                    "size": [
+                        "100%",
+                        "100%"
+                    ],
+                    "layer": 1,
+                    "texture": "$default_texture",
+                    "keep_ratio": false,
+                    "fill": true
+                }
+            },
+            {
+                "hover": {
+                    "type": "image",
+                    "size": [
+                        "100%",
+                        "100%"
+                    ],
+                    "layer": 1,
+                    "texture": "$hover_texture",
+                    "keep_ratio": false,
+                    "fill": true
+                }
+            },
+            {
+                "pressed": {
+                    "type": "image",
+                    "size": [
+                        "100%",
+                        "100%"
+                    ],
+                    "layer": 1,
+                    "texture": "$pressed_texture",
+                    "keep_ratio": false,
+                    "fill": true
+                }
+            },
+            {
+                "icon": {
+                    "type": "image",
+                    "anchor_from": "left_middle",
+                    "anchor_to": "left_middle",
+                    "offset": "$btn_icon_offset",
+                    "size": "$btn_icon_size",
+                    "layer": 3,
+                    "texture": "$btn_icon"
+                }
+            },
+            {
+                "label": {
+                    "type": "label",
+                    "anchor_from": "left_middle",
+                    "anchor_to": "left_middle",
+                    "offset": "$btn_text_offset",
+                    "size": [
+                        "100% - 22px",
+                        "default"
+                    ],
+                    "layer": 3,
+                    "color": "$btn_text_color",
+                    "font_type": "default",
+                    "font_scale_factor": "$btn_text_scale",
+                    "shadow": "$btn_text_shadow",
+                    "text": "$btn_text",
+                    "text_alignment": "left"
+                }
+            }
+        ]
+    },
+    "text_action_btn@common.button": {
+        "type": "button",
+        "$control_alpha": 1.0,
+        "$default_texture|default": "textures/ui/skybluetech/button_default",
+        "$hover_texture|default": "textures/ui/skybluetech/button_hovered",
+        "$pressed_texture|default": "textures/ui/skybluetech/button_pressed",
+        "$btn_text|default": "",
+        "$btn_text_color|default": [
+            0.22,
+            0.22,
+            0.22
+        ],
+        "$btn_text_scale|default": 0.9,
+        "$event|default": "#Blueprint.noop",
+        "$pressed_button_name": "$event",
+        "anchor_from": "top_left",
+        "anchor_to": "top_left",
+        "layer": 3,
+        "sound_name": "random.click",
+        "button_mappings": [
+            {
+                "from_button_id": "button.menu_select",
+                "to_button_id": "$event",
+                "mapping_type": "pressed"
+            },
+            {
+                "from_button_id": "button.menu_ok",
+                "to_button_id": "$event",
+                "mapping_type": "pressed"
+            }
+        ],
+        "default_control": "default",
+        "hover_control": "hover",
+        "pressed_control": "pressed",
+        "controls": [
+            {
+                "default": {
+                    "type": "image",
+                    "size": [
+                        "100%",
+                        "100%"
+                    ],
+                    "layer": 1,
+                    "texture": "$default_texture",
+                    "keep_ratio": false,
+                    "fill": true
+                }
+            },
+            {
+                "hover": {
+                    "type": "image",
+                    "size": [
+                        "100%",
+                        "100%"
+                    ],
+                    "layer": 1,
+                    "texture": "$hover_texture",
+                    "keep_ratio": false,
+                    "fill": true
+                }
+            },
+            {
+                "pressed": {
+                    "type": "image",
+                    "size": [
+                        "100%",
+                        "100%"
+                    ],
+                    "layer": 1,
+                    "texture": "$pressed_texture",
+                    "keep_ratio": false,
+                    "fill": true
+                }
+            },
+            {
+                "label": {
+                    "type": "label",
+                    "anchor_from": "center",
+                    "anchor_to": "center",
+                    "size": [
+                        "100% - 4px",
+                        "default"
+                    ],
+                    "layer": 3,
+                    "color": "$btn_text_color",
+                    "font_type": "default",
+                    "font_scale_factor": "$btn_text_scale",
+                    "shadow": false,
+                    "text": "$btn_text",
+                    "text_alignment": "center"
+                }
+            }
+        ]
+    },
+    "icon_only_btn@common.button": {
+        "type": "button",
+        "$control_alpha": 1.0,
+        "$default_texture|default": "textures/ui/skybluetech/button_default",
+        "$hover_texture|default": "textures/ui/skybluetech/button_hovered",
+        "$pressed_texture|default": "textures/ui/skybluetech/button_pressed",
+        "$btn_icon|default": "textures/ui/refresh_light",
+        "$event|default": "#Blueprint.lib_refresh",
+        "$pressed_button_name": "$event",
+        "anchor_from": "top_left",
+        "anchor_to": "top_left",
+        "layer": 3,
+        "sound_name": "random.click",
+        "button_mappings": [
+            {
+                "from_button_id": "button.menu_select",
+                "to_button_id": "$event",
+                "mapping_type": "pressed"
+            }
+        ],
+        "default_control": "default",
+        "hover_control": "hover",
+        "pressed_control": "pressed",
+        "controls": [
+            {
+                "default": {
+                    "type": "image",
+                    "size": [
+                        "100%",
+                        "100%"
+                    ],
+                    "layer": 1,
+                    "texture": "$default_texture",
+                    "keep_ratio": false,
+                    "fill": true
+                }
+            },
+            {
+                "hover": {
+                    "type": "image",
+                    "size": [
+                        "100%",
+                        "100%"
+                    ],
+                    "layer": 1,
+                    "texture": "$hover_texture",
+                    "keep_ratio": false,
+                    "fill": true
+                }
+            },
+            {
+                "pressed": {
+                    "type": "image",
+                    "size": [
+                        "100%",
+                        "100%"
+                    ],
+                    "layer": 1,
+                    "texture": "$pressed_texture",
+                    "keep_ratio": false,
+                    "fill": true
+                }
+            },
+            {
+                "icon": {
+                    "type": "image",
+                    "anchor_from": "center",
+                    "anchor_to": "center",
+                    "size": [
+                        12,
+                        12
+                    ],
+                    "layer": 3,
+                    "texture": "$btn_icon"
+                }
+            }
+        ]
+    },
+    "material_cell": {
         "type": "panel",
+        "$mat_collection|default": "bp_build_materials",
+        "$mat_bg_bind|default": "#Blueprint.build_mat_bg",
+        "$mat_item_bind|default": "#Blueprint.build_mat_item",
+        "$mat_qty_bind|default": "#Blueprint.build_mat_qty",
+        "$mat_qty_color_bind|default": "#Blueprint.build_mat_qty_color",
+        "$mat_hover_bind|default": "#Blueprint.build_mat_hover",
         "size": [
-            39,
-            24
+            35,
+            29
         ],
         "controls": [
             {
-                "background": {
+                "slot_bg": {
                     "type": "image",
                     "size": [
-                        38,
-                        23
+                        33,
+                        27
                     ],
                     "layer": 1,
-                    "color": [
-                        1.0,
-                        1.0,
-                        1.0
-                    ],
                     "keep_ratio": false,
-                    "texture": "textures/ui/white_background",
+                    "fill": true,
+                    "texture": "textures/ui/cell_image",
                     "bindings": [
                         {
                             "binding_type": "collection_details",
-                            "binding_collection_name": "bp_materials"
+                            "binding_collection_name": "$mat_collection"
                         },
                         {
-                            "binding_name_override": "#color",
-                            "binding_collection_name": "bp_materials",
                             "binding_type": "collection",
-                            "binding_name": "#Blueprint.color"
+                            "binding_collection_name": "$mat_collection",
+                            "binding_name": "$mat_bg_bind",
+                            "binding_name_override": "#texture"
                         }
                     ]
                 }
@@ -113,7 +455,7 @@
                     "renderer": "inventory_item_renderer",
                     "offset": [
                         0,
-                        -3
+                        -4
                     ],
                     "size": [
                         16,
@@ -126,13 +468,13 @@
                     "bindings": [
                         {
                             "binding_type": "collection_details",
-                            "binding_collection_name": "bp_materials"
+                            "binding_collection_name": "$mat_collection"
                         },
                         {
-                            "binding_name_override": "#item_id_aux",
-                            "binding_collection_name": "bp_materials",
                             "binding_type": "collection",
-                            "binding_name": "#Blueprint.item"
+                            "binding_collection_name": "$mat_collection",
+                            "binding_name": "$mat_item_bind",
+                            "binding_name_override": "#item_id_aux"
                         }
                     ]
                 }
@@ -142,20 +484,1788 @@
                     "type": "label",
                     "anchor_from": "bottom_middle",
                     "anchor_to": "bottom_middle",
+                    "offset": [
+                        0,
+                        -3
+                    ],
                     "layer": 3,
-                    "font_scale_factor": 0.7,
+                    "font_scale_factor": 0.66,
                     "shadow": true,
                     "text": "#text",
                     "bindings": [
                         {
                             "binding_type": "collection_details",
-                            "binding_collection_name": "bp_materials"
+                            "binding_collection_name": "$mat_collection"
                         },
                         {
-                            "binding_name_override": "#text",
-                            "binding_collection_name": "bp_materials",
                             "binding_type": "collection",
-                            "binding_name": "#Blueprint.quantity"
+                            "binding_collection_name": "$mat_collection",
+                            "binding_name": "$mat_qty_bind",
+                            "binding_name_override": "#text"
+                        },
+                        {
+                            "binding_type": "collection",
+                            "binding_collection_name": "$mat_collection",
+                            "binding_name": "$mat_qty_color_bind",
+                            "binding_name_override": "#color"
+                        }
+                    ]
+                }
+            },
+            {
+                "hover_hit@common.button": {
+                    "type": "button",
+                    "size": [
+                        33,
+                        27
+                    ],
+                    "layer": 5,
+                    "sound_volume": 0.0,
+                    "button_mappings": [],
+                    "default_control": "default",
+                    "hover_control": "hover",
+                    "pressed_control": "pressed",
+                    "is_handle_button_move_event": true,
+                    "bindings": [
+                        {
+                            "binding_type": "collection_details",
+                            "binding_collection_name": "$mat_collection",
+                            "binding_condition": "always_when_visible"
+                        }
+                    ],
+                    "controls": [
+                        {
+                            "default": {
+                                "type": "panel"
+                            }
+                        },
+                        {
+                            "hover": {
+                                "type": "image",
+                                "texture": "textures/ui/skybluetech/hover_tint",
+                                "fill": true,
+                                "keep_ratio": false,
+                                "layer": 1,
+                                "controls": [
+                                    {
+                                        "hover_text@common.hover_text": {
+                                            "layer": 30,
+                                            "bindings": [
+                                                {
+                                                    "binding_type": "collection_details",
+                                                    "binding_collection_name": "$mat_collection"
+                                                },
+                                                {
+                                                    "binding_type": "collection",
+                                                    "binding_collection_name": "$mat_collection",
+                                                    "binding_name": "$mat_hover_bind",
+                                                    "binding_name_override": "#hover_text"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "pressed": {
+                                "type": "image",
+                                "texture": "textures/ui/skybluetech/hover_tint",
+                                "fill": true,
+                                "keep_ratio": false,
+                                "layer": 1,
+                                "controls": [
+                                    {
+                                        "hover_text@common.hover_text": {
+                                            "layer": 30,
+                                            "bindings": [
+                                                {
+                                                    "binding_type": "collection_details",
+                                                    "binding_collection_name": "$mat_collection"
+                                                },
+                                                {
+                                                    "binding_type": "collection",
+                                                    "binding_collection_name": "$mat_collection",
+                                                    "binding_name": "$mat_hover_bind",
+                                                    "binding_name_override": "#hover_text"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "build_material_cell@BlueprintTableUI.material_cell": {
+        "$mat_collection": "bp_build_materials",
+        "$mat_bg_bind": "#Blueprint.build_mat_bg",
+        "$mat_item_bind": "#Blueprint.build_mat_item",
+        "$mat_qty_bind": "#Blueprint.build_mat_qty",
+        "$mat_qty_color_bind": "#Blueprint.build_mat_qty_color",
+        "$mat_hover_bind": "#Blueprint.build_mat_hover"
+    },
+    "scan_material_cell@BlueprintTableUI.material_cell": {
+        "$mat_collection": "bp_scan_materials",
+        "$mat_bg_bind": "#Blueprint.scan_mat_bg",
+        "$mat_item_bind": "#Blueprint.scan_mat_item",
+        "$mat_qty_bind": "#Blueprint.scan_mat_qty",
+        "$mat_qty_color_bind": "#Blueprint.scan_mat_qty_color",
+        "$mat_hover_bind": "#Blueprint.scan_mat_hover"
+    },
+    "build_materials_grid": {
+        "type": "grid",
+        "size": [
+            "100%",
+            "default"
+        ],
+        "collection_name": "bp_build_materials",
+        "grid_dimensions": [
+            5,
+            1
+        ],
+        "grid_item_template": "BlueprintTableUI.build_material_cell",
+        "grid_rescaling_type": "horizontal",
+        "maximum_grid_items": 1024,
+        "property_bag": {
+            "#maximum_grid_items": 0
+        },
+        "bindings": [
+            {
+                "binding_type": "collection",
+                "binding_collection_name": "bp_build_materials",
+                "binding_condition": "always_when_visible",
+                "binding_name": "#Blueprint.build_mat_count",
+                "binding_name_override": "#maximum_grid_items"
+            }
+        ]
+    },
+    "scan_materials_grid": {
+        "type": "grid",
+        "size": [
+            "100%",
+            "default"
+        ],
+        "collection_name": "bp_scan_materials",
+        "grid_dimensions": [
+            5,
+            1
+        ],
+        "grid_item_template": "BlueprintTableUI.scan_material_cell",
+        "grid_rescaling_type": "horizontal",
+        "maximum_grid_items": 1024,
+        "property_bag": {
+            "#maximum_grid_items": 0
+        },
+        "bindings": [
+            {
+                "binding_type": "collection",
+                "binding_collection_name": "bp_scan_materials",
+                "binding_condition": "always_when_visible",
+                "binding_name": "#Blueprint.scan_mat_count",
+                "binding_name_override": "#maximum_grid_items"
+            }
+        ]
+    },
+    "library_card": {
+        "type": "panel",
+        "size": [
+            173,
+            30
+        ],
+        "controls": [
+            {
+                "card_btn@common.button": {
+                    "type": "button",
+                    "size": [
+                        171,
+                        28
+                    ],
+                    "layer": 2,
+                    "sound_name": "random.click",
+                    "$pressed_button_name": "#Blueprint.lib_select",
+                    "button_mappings": [
+                        {
+                            "from_button_id": "button.menu_select",
+                            "to_button_id": "#Blueprint.lib_select",
+                            "mapping_type": "pressed"
+                        }
+                    ],
+                    "default_control": "default",
+                    "hover_control": "hover",
+                    "pressed_control": "pressed",
+                    "is_handle_button_move_event": true,
+                    "bindings": [
+                        {
+                            "binding_type": "collection_details",
+                            "binding_collection_name": "bp_library_list",
+                            "binding_condition": "always_when_visible"
+                        }
+                    ],
+                    "controls": [
+                        {
+                            "default": {
+                                "type": "image",
+                                "size": [
+                                    "100%",
+                                    "100%"
+                                ],
+                                "layer": 1,
+                                "keep_ratio": false,
+                                "fill": true,
+                                "texture": "textures/ui/skybluetech/button_default",
+                                "bindings": [
+                                    {
+                                        "binding_type": "collection_details",
+                                        "binding_collection_name": "bp_library_list"
+                                    },
+                                    {
+                                        "binding_type": "collection",
+                                        "binding_collection_name": "bp_library_list",
+                                        "binding_name": "#Blueprint.lib_card_bg",
+                                        "binding_name_override": "#texture"
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "hover": {
+                                "type": "image",
+                                "size": [
+                                    "100%",
+                                    "100%"
+                                ],
+                                "layer": 1,
+                                "keep_ratio": false,
+                                "fill": true,
+                                "texture": "textures/ui/skybluetech/button_hovered"
+                            }
+                        },
+                        {
+                            "pressed": {
+                                "type": "image",
+                                "size": [
+                                    "100%",
+                                    "100%"
+                                ],
+                                "layer": 1,
+                                "keep_ratio": false,
+                                "fill": true,
+                                "texture": "textures/ui/skybluetech/button_pressed"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "selected_bar": {
+                    "type": "image",
+                    "anchor_from": "left_middle",
+                    "anchor_to": "left_middle",
+                    "offset": [
+                        3,
+                        0
+                    ],
+                    "size": [
+                        2,
+                        22
+                    ],
+                    "layer": 4,
+                    "texture": "textures/ui/white_background",
+                    "color": [
+                        0.16,
+                        0.58,
+                        0.95
+                    ],
+                    "bindings": [
+                        {
+                            "binding_type": "collection_details",
+                            "binding_collection_name": "bp_library_list"
+                        },
+                        {
+                            "binding_type": "collection",
+                            "binding_collection_name": "bp_library_list",
+                            "binding_name": "#Blueprint.lib_selected",
+                            "binding_name_override": "#visible"
+                        }
+                    ]
+                }
+            },
+            {
+                "name_label": {
+                    "type": "label",
+                    "anchor_from": "top_left",
+                    "anchor_to": "top_left",
+                    "offset": [
+                        8,
+                        4
+                    ],
+                    "size": [
+                        114,
+                        11
+                    ],
+                    "layer": 4,
+                    "color": [
+                        0.18,
+                        0.18,
+                        0.18
+                    ],
+                    "font_type": "default",
+                    "font_scale_factor": 0.86,
+                    "shadow": false,
+                    "text": "#text",
+                    "text_alignment": "left",
+                    "bindings": [
+                        {
+                            "binding_type": "collection_details",
+                            "binding_collection_name": "bp_library_list"
+                        },
+                        {
+                            "binding_type": "collection",
+                            "binding_collection_name": "bp_library_list",
+                            "binding_name": "#Blueprint.lib_name",
+                            "binding_name_override": "#text"
+                        }
+                    ]
+                }
+            },
+            {
+                "size_label": {
+                    "type": "label",
+                    "anchor_from": "top_right",
+                    "anchor_to": "top_right",
+                    "offset": [
+                        -5,
+                        5
+                    ],
+                    "size": [
+                        44,
+                        10
+                    ],
+                    "layer": 4,
+                    "color": [
+                        0.32,
+                        0.38,
+                        0.46
+                    ],
+                    "font_type": "default",
+                    "font_scale_factor": 0.68,
+                    "shadow": false,
+                    "text": "#text",
+                    "text_alignment": "right",
+                    "bindings": [
+                        {
+                            "binding_type": "collection_details",
+                            "binding_collection_name": "bp_library_list"
+                        },
+                        {
+                            "binding_type": "collection",
+                            "binding_collection_name": "bp_library_list",
+                            "binding_name": "#Blueprint.lib_size",
+                            "binding_name_override": "#text"
+                        }
+                    ]
+                }
+            },
+            {
+                "sub_label": {
+                    "type": "label",
+                    "anchor_from": "bottom_left",
+                    "anchor_to": "bottom_left",
+                    "offset": [
+                        8,
+                        -4
+                    ],
+                    "size": [
+                        118,
+                        10
+                    ],
+                    "layer": 4,
+                    "color": [
+                        0.40,
+                        0.40,
+                        0.40
+                    ],
+                    "font_type": "default",
+                    "font_scale_factor": 0.72,
+                    "shadow": false,
+                    "text": "#text",
+                    "text_alignment": "left",
+                    "bindings": [
+                        {
+                            "binding_type": "collection_details",
+                            "binding_collection_name": "bp_library_list"
+                        },
+                        {
+                            "binding_type": "collection",
+                            "binding_collection_name": "bp_library_list",
+                            "binding_name": "#Blueprint.lib_sub",
+                            "binding_name_override": "#text"
+                        }
+                    ]
+                }
+            },
+            {
+                "badge_label": {
+                    "type": "label",
+                    "anchor_from": "bottom_right",
+                    "anchor_to": "bottom_right",
+                    "offset": [
+                        -5,
+                        -4
+                    ],
+                    "size": [
+                        42,
+                        10
+                    ],
+                    "layer": 4,
+                    "color": [
+                        0.12,
+                        0.52,
+                        0.22
+                    ],
+                    "font_type": "default",
+                    "font_scale_factor": 0.68,
+                    "shadow": false,
+                    "text": "#text",
+                    "text_alignment": "right",
+                    "bindings": [
+                        {
+                            "binding_type": "collection_details",
+                            "binding_collection_name": "bp_library_list"
+                        },
+                        {
+                            "binding_type": "collection",
+                            "binding_collection_name": "bp_library_list",
+                            "binding_name": "#Blueprint.lib_badge",
+                            "binding_name_override": "#text"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "library_list_grid": {
+        "type": "grid",
+        "size": [
+            "100%",
+            "default"
+        ],
+        "collection_name": "bp_library_list",
+        "grid_dimensions": [
+            1,
+            1
+        ],
+        "grid_item_template": "BlueprintTableUI.library_card",
+        "grid_rescaling_type": "horizontal",
+        "maximum_grid_items": 128,
+        "property_bag": {
+            "#maximum_grid_items": 0
+        },
+        "bindings": [
+            {
+                "binding_type": "collection",
+                "binding_collection_name": "bp_library_list",
+                "binding_condition": "always_when_visible",
+                "binding_name": "#Blueprint.lib_count",
+                "binding_name_override": "#maximum_grid_items"
+            }
+        ]
+    },
+    "preview_mini_slot": {
+        "type": "panel",
+        "anchor_from": "top_left",
+        "anchor_to": "top_left",
+        "size": [
+            18,
+            18
+        ],
+        "layer": 2,
+        "controls": [
+            {
+                "bg": {
+                    "type": "image",
+                    "size": [
+                        "100%",
+                        "100%"
+                    ],
+                    "layer": 1,
+                    "texture": "textures/ui/cell_image",
+                    "keep_ratio": false,
+                    "fill": true
+                }
+            },
+            {
+                "item": {
+                    "type": "custom",
+                    "renderer": "inventory_item_renderer",
+                    "size": [
+                        14,
+                        14
+                    ],
+                    "layer": 2,
+                    "visible": false,
+                    "property_bag": {
+                        "#item_id_aux": 131072
+                    }
+                }
+            }
+        ]
+    },
+    "scroll_panel_bg": {
+        "type": "image",
+        "texture": "textures/ui/skybluetech/bg_frame_slim",
+        "keep_ratio": false,
+        "fill": true
+    },
+    "recessed_scroll@common.scrolling_panel": {
+        "$allow_scrolling_even_when_content_fits": false,
+        "$scroll_background_image_control": "BlueprintTableUI.scroll_panel_bg",
+        "$scroll_track_image_control": "common.container_scrollbar_track",
+        "$scroll_box_mouse_image_control": "common.container_scroll_box_image",
+        "$scroll_box_touch_image_control": "common.container_touch_scrollbar_box_image",
+        "$show_background": true,
+        "anchor_from": "top_left",
+        "anchor_to": "top_left",
+        "layer": 2
+    },
+    "page_build": {
+        "type": "panel",
+        "$page_build_visible|default": true,
+        "$build_empty_visible|default": true,
+        "visible": "$page_build_visible",
+        "size": [
+            302,
+            152
+        ],
+        "controls": [
+            {
+                "build_header": {
+                    "type": "image",
+                    "anchor_from": "top_left",
+                    "anchor_to": "top_left",
+                    "offset": [
+                        0,
+                        0
+                    ],
+                    "size": [
+                        190,
+                        20
+                    ],
+                    "layer": 1,
+                    "texture": "textures/ui/skybluetech/info_bg",
+                    "keep_ratio": false,
+                    "fill": true,
+                    "controls": [
+                        {
+                            "name": {
+                                "type": "label",
+                                "anchor_from": "left_middle",
+                                "anchor_to": "left_middle",
+                                "offset": [
+                                    6,
+                                    0
+                                ],
+                                "size": [
+                                    112,
+                                    11
+                                ],
+                                "layer": 2,
+                                "color": [
+                                    0.18,
+                                    0.18,
+                                    0.18
+                                ],
+                                "font_type": "default",
+                                "font_scale_factor": 0.9,
+                                "shadow": false,
+                                "text": "未导入蓝图",
+                                "text_alignment": "left"
+                            }
+                        },
+                        {
+                            "meta": {
+                                "type": "label",
+                                "anchor_from": "right_middle",
+                                "anchor_to": "right_middle",
+                                "offset": [
+                                    -5,
+                                    0
+                                ],
+                                "size": [
+                                    68,
+                                    10
+                                ],
+                                "layer": 2,
+                                "color": [
+                                    0.36,
+                                    0.40,
+                                    0.46
+                                ],
+                                "font_type": "default",
+                                "font_scale_factor": 0.72,
+                                "shadow": false,
+                                "text": "",
+                                "text_alignment": "right"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "build_materials@BlueprintTableUI.recessed_scroll": {
+                    "$scrolling_content": "BlueprintTableUI.build_materials_grid",
+                    "offset": [
+                        0,
+                        23
+                    ],
+                    "size": [
+                        190,
+                        129
+                    ]
+                }
+            },
+            {
+                "build_empty": {
+                    "type": "panel",
+                    "visible": "$build_empty_visible",
+                    "anchor_from": "top_left",
+                    "anchor_to": "top_left",
+                    "offset": [
+                        0,
+                        23
+                    ],
+                    "size": [
+                        182,
+                        129
+                    ],
+                    "layer": 6,
+                    "controls": [
+                        {
+                            "icon": {
+                                "type": "image",
+                                "anchor_from": "center",
+                                "anchor_to": "center",
+                                "offset": [
+                                    0,
+                                    -10
+                                ],
+                                "size": [
+                                    24,
+                                    24
+                                ],
+                                "alpha": 0.75,
+                                "texture": "textures/ui/cartography_table_map"
+                            }
+                        },
+                        {
+                            "label": {
+                                "type": "label",
+                                "anchor_from": "center",
+                                "anchor_to": "center",
+                                "offset": [
+                                    0,
+                                    12
+                                ],
+                                "color": [
+                                    0.85,
+                                    0.85,
+                                    0.85
+                                ],
+                                "font_type": "default",
+                                "font_scale_factor": 0.85,
+                                "shadow": true,
+                                "text": "未导入蓝图",
+                                "text_alignment": "center"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "build_info_card": {
+                    "type": "image",
+                    "anchor_from": "top_left",
+                    "anchor_to": "top_left",
+                    "offset": [
+                        195,
+                        0
+                    ],
+                    "size": [
+                        107,
+                        68
+                    ],
+                    "layer": 1,
+                    "texture": "textures/ui/skybluetech/info_bg",
+                    "keep_ratio": false,
+                    "fill": true,
+                    "controls": [
+                        {
+                            "source": {
+                                "type": "label",
+                                "anchor_from": "top_left",
+                                "anchor_to": "top_left",
+                                "offset": [
+                                    6,
+                                    5
+                                ],
+                                "size": [
+                                    95,
+                                    10
+                                ],
+                                "layer": 2,
+                                "color": [
+                                    0.24,
+                                    0.24,
+                                    0.24
+                                ],
+                                "font_type": "default",
+                                "font_scale_factor": 0.8,
+                                "shadow": false,
+                                "text": "来源：—",
+                                "text_alignment": "left"
+                            }
+                        },
+                        {
+                            "readiness": {
+                                "type": "label",
+                                "anchor_from": "top_left",
+                                "anchor_to": "top_left",
+                                "offset": [
+                                    6,
+                                    19
+                                ],
+                                "size": [
+                                    95,
+                                    10
+                                ],
+                                "layer": 2,
+                                "color": [
+                                    0.28,
+                                    0.28,
+                                    0.28
+                                ],
+                                "font_type": "default",
+                                "font_scale_factor": 0.8,
+                                "shadow": false,
+                                "text": "材料：—",
+                                "text_alignment": "left"
+                            }
+                        },
+                        {
+                            "detail": {
+                                "type": "label",
+                                "anchor_from": "top_left",
+                                "anchor_to": "top_left",
+                                "offset": [
+                                    6,
+                                    33
+                                ],
+                                "size": [
+                                    95,
+                                    10
+                                ],
+                                "layer": 2,
+                                "color": [
+                                    0.36,
+                                    0.40,
+                                    0.46
+                                ],
+                                "font_type": "default",
+                                "font_scale_factor": 0.76,
+                                "shadow": false,
+                                "text": "状态：待机",
+                                "text_alignment": "left"
+                            }
+                        },
+                        {
+                            "progress_label": {
+                                "type": "label",
+                                "anchor_from": "top_left",
+                                "anchor_to": "top_left",
+                                "offset": [
+                                    6,
+                                    45
+                                ],
+                                "size": [
+                                    95,
+                                    9
+                                ],
+                                "layer": 2,
+                                "color": [
+                                    0.18,
+                                    0.46,
+                                    0.76
+                                ],
+                                "font_type": "default",
+                                "font_scale_factor": 0.74,
+                                "shadow": false,
+                                "text": "0%",
+                                "text_alignment": "right"
+                            }
+                        },
+                        {
+                            "progress_bar@SkybluePanelLib.gauge_h": {
+                                "anchor_from": "top_left",
+                                "anchor_to": "top_left",
+                                "offset": [
+                                    6,
+                                    56
+                                ],
+                                "size": [
+                                    95,
+                                    6
+                                ],
+                                "layer": 2
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "btn_open_library@BlueprintTableUI.icon_action_btn": {
+                    "$event": "#Blueprint.open_library",
+                    "$btn_icon": "textures/ui/storageIconColor",
+                    "$btn_text": "从蓝图库导入",
+                    "offset": [
+                        195,
+                        73
+                    ],
+                    "size": [
+                        107,
+                        22
+                    ]
+                }
+            },
+            {
+                "btn_refresh_build@BlueprintTableUI.icon_action_btn": {
+                    "$event": "#Blueprint.refresh_build",
+                    "$btn_icon": "textures/ui/refresh_light",
+                    "$btn_icon_size": [
+                        11,
+                        11
+                    ],
+                    "$btn_icon_offset": [
+                        5,
+                        0
+                    ],
+                    "$btn_text": "核对",
+                    "$btn_text_offset": [
+                        19,
+                        0
+                    ],
+                    "$btn_text_scale": 0.85,
+                    "offset": [
+                        195,
+                        99
+                    ],
+                    "size": [
+                        52,
+                        20
+                    ]
+                }
+            },
+            {
+                "btn_clear_build@BlueprintTableUI.icon_action_btn": {
+                    "$event": "#Blueprint.clear_build",
+                    "$btn_icon": "textures/ui/trash_default",
+                    "$btn_icon_size": [
+                        11,
+                        11
+                    ],
+                    "$btn_icon_offset": [
+                        5,
+                        0
+                    ],
+                    "$btn_text": "清空",
+                    "$btn_text_offset": [
+                        19,
+                        0
+                    ],
+                    "$btn_text_scale": 0.85,
+                    "offset": [
+                        250,
+                        99
+                    ],
+                    "size": [
+                        52,
+                        20
+                    ]
+                }
+            },
+            {
+                "btn_start_build@BlueprintTableUI.icon_action_btn": {
+                    "$event": "#Blueprint.confirm",
+                    "$btn_icon": "textures/ui/hammer_r",
+                    "$btn_icon_size": [
+                        14,
+                        14
+                    ],
+                    "$btn_icon_offset": [
+                        14,
+                        0
+                    ],
+                    "$btn_text": "开始搭建",
+                    "$btn_text_color": [
+                        0.12,
+                        0.45,
+                        0.16
+                    ],
+                    "$btn_text_offset": [
+                        32,
+                        0
+                    ],
+                    "$btn_text_scale": 0.96,
+                    "offset": [
+                        195,
+                        124
+                    ],
+                    "size": [
+                        107,
+                        28
+                    ]
+                }
+            }
+        ]
+    },
+    "page_scan": {
+        "type": "panel",
+        "$page_scan_visible|default": false,
+        "$scan_empty_visible|default": true,
+        "size": [
+            302,
+            152
+        ],
+        "visible": "$page_scan_visible",
+        "controls": [
+            {
+                "scan_header": {
+                    "type": "image",
+                    "anchor_from": "top_left",
+                    "anchor_to": "top_left",
+                    "offset": [
+                        0,
+                        0
+                    ],
+                    "size": [
+                        190,
+                        20
+                    ],
+                    "layer": 1,
+                    "texture": "textures/ui/skybluetech/info_bg",
+                    "keep_ratio": false,
+                    "fill": true,
+                    "controls": [
+                        {
+                            "title": {
+                                "type": "label",
+                                "anchor_from": "left_middle",
+                                "anchor_to": "left_middle",
+                                "offset": [
+                                    6,
+                                    0
+                                ],
+                                "size": [
+                                    90,
+                                    11
+                                ],
+                                "layer": 2,
+                                "color": [
+                                    0.18,
+                                    0.18,
+                                    0.18
+                                ],
+                                "font_type": "default",
+                                "font_scale_factor": 0.9,
+                                "shadow": false,
+                                "text": "选区方块统计",
+                                "text_alignment": "left"
+                            }
+                        },
+                        {
+                            "meta": {
+                                "type": "label",
+                                "anchor_from": "right_middle",
+                                "anchor_to": "right_middle",
+                                "offset": [
+                                    -5,
+                                    0
+                                ],
+                                "size": [
+                                    86,
+                                    10
+                                ],
+                                "layer": 2,
+                                "color": [
+                                    0.36,
+                                    0.40,
+                                    0.46
+                                ],
+                                "font_type": "default",
+                                "font_scale_factor": 0.72,
+                                "shadow": false,
+                                "text": "",
+                                "text_alignment": "right"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "scan_materials@BlueprintTableUI.recessed_scroll": {
+                    "$scrolling_content": "BlueprintTableUI.scan_materials_grid",
+                    "offset": [
+                        0,
+                        23
+                    ],
+                    "size": [
+                        190,
+                        129
+                    ]
+                }
+            },
+            {
+                "scan_empty": {
+                    "type": "panel",
+                    "visible": "$scan_empty_visible",
+                    "anchor_from": "top_left",
+                    "anchor_to": "top_left",
+                    "offset": [
+                        0,
+                        23
+                    ],
+                    "size": [
+                        182,
+                        129
+                    ],
+                    "layer": 6,
+                    "controls": [
+                        {
+                            "icon": {
+                                "type": "image",
+                                "anchor_from": "center",
+                                "anchor_to": "center",
+                                "offset": [
+                                    0,
+                                    -10
+                                ],
+                                "size": [
+                                    24,
+                                    24
+                                ],
+                                "alpha": 0.75,
+                                "texture": "textures/ui/cartography_table_zoom"
+                            }
+                        },
+                        {
+                            "label": {
+                                "type": "label",
+                                "anchor_from": "center",
+                                "anchor_to": "center",
+                                "offset": [
+                                    0,
+                                    12
+                                ],
+                                "color": [
+                                    0.85,
+                                    0.85,
+                                    0.85
+                                ],
+                                "font_type": "default",
+                                "font_scale_factor": 0.85,
+                                "shadow": true,
+                                "text": "尚未采集选区",
+                                "text_alignment": "center"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "btn_select_area@BlueprintTableUI.icon_action_btn": {
+                    "$event": "#Blueprint.select",
+                    "$btn_icon": "textures/ui/cartography_table_zoom",
+                    "$btn_text": "选择采集范围",
+                    "offset": [
+                        195,
+                        0
+                    ],
+                    "size": [
+                        107,
+                        22
+                    ]
+                }
+            },
+            {
+                "scan_name_input@common.text_edit_box": {
+                    "$place_holder_text": "输入蓝图名称…",
+                    "$place_holder_text_color": [
+                        0.6,
+                        0.6,
+                        0.6
+                    ],
+                    "$text_box_name": "#Blueprint.scan_name",
+                    "$text_box_text_color": [
+                        1,
+                        1,
+                        1
+                    ],
+                    "$text_edit_box_content_binding_name": "#Blueprint.scan_name_content",
+                    "anchor_from": "top_left",
+                    "anchor_to": "top_left",
+                    "layer": 3,
+                    "max_length": 24,
+                    "offset": [
+                        195,
+                        27
+                    ],
+                    "size": [
+                        107,
+                        18
+                    ]
+                }
+            },
+            {
+                "scan_summary_card": {
+                    "type": "image",
+                    "anchor_from": "top_left",
+                    "anchor_to": "top_left",
+                    "offset": [
+                        195,
+                        50
+                    ],
+                    "size": [
+                        107,
+                        28
+                    ],
+                    "layer": 1,
+                    "texture": "textures/ui/skybluetech/info_bg",
+                    "keep_ratio": false,
+                    "fill": true,
+                    "controls": [
+                        {
+                            "line1": {
+                                "type": "label",
+                                "anchor_from": "top_left",
+                                "anchor_to": "top_left",
+                                "offset": [
+                                    6,
+                                    4
+                                ],
+                                "size": [
+                                    95,
+                                    10
+                                ],
+                                "layer": 2,
+                                "color": [
+                                    0.24,
+                                    0.24,
+                                    0.24
+                                ],
+                                "font_type": "default",
+                                "font_scale_factor": 0.78,
+                                "shadow": false,
+                                "text": "未采集",
+                                "text_alignment": "left"
+                            }
+                        },
+                        {
+                            "line2": {
+                                "type": "label",
+                                "anchor_from": "top_left",
+                                "anchor_to": "top_left",
+                                "offset": [
+                                    6,
+                                    15
+                                ],
+                                "size": [
+                                    95,
+                                    10
+                                ],
+                                "layer": 2,
+                                "color": [
+                                    0.40,
+                                    0.40,
+                                    0.40
+                                ],
+                                "font_type": "default",
+                                "font_scale_factor": 0.74,
+                                "shadow": false,
+                                "text": "上限 64×32×64",
+                                "text_alignment": "left"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "btn_save_local@BlueprintTableUI.icon_action_btn": {
+                    "$event": "#Blueprint.save_local",
+                    "$btn_icon": "textures/ui/storageIconColor",
+                    "$btn_text": "保存到本地",
+                    "offset": [
+                        195,
+                        84
+                    ],
+                    "size": [
+                        107,
+                        20
+                    ]
+                }
+            },
+            {
+                "btn_upload_public@BlueprintTableUI.icon_action_btn": {
+                    "$event": "#Blueprint.upload_snapshot",
+                    "$btn_icon": "textures/ui/backup_replace",
+                    "$btn_text": "上传存档公开",
+                    "offset": [
+                        195,
+                        108
+                    ],
+                    "size": [
+                        107,
+                        20
+                    ]
+                }
+            },
+            {
+                "btn_load_snapshot@BlueprintTableUI.icon_action_btn": {
+                    "$event": "#Blueprint.load_snapshot",
+                    "$btn_icon": "textures/ui/icon_import",
+                    "$btn_text": "直接载入搭建",
+                    "offset": [
+                        195,
+                        132
+                    ],
+                    "size": [
+                        107,
+                        20
+                    ]
+                }
+            }
+        ]
+    },
+    "page_library": {
+        "type": "panel",
+        "$page_library_visible|default": false,
+        "$lib_empty_visible|default": true,
+        "size": [
+            302,
+            152
+        ],
+        "visible": "$page_library_visible",
+        "controls": [
+            {
+                "btn_scope_local@BlueprintTableUI.icon_action_btn": {
+                    "$event": "#Blueprint.scope_local",
+                    "$default_texture": "textures/ui/skybluetech/button_pressed",
+                    "$hover_texture": "textures/ui/skybluetech/button_pressed",
+                    "$btn_icon": "textures/ui/storageIconColor",
+                    "$btn_icon_size": [
+                        11,
+                        11
+                    ],
+                    "$btn_icon_offset": [
+                        5,
+                        0
+                    ],
+                    "$btn_text": "本地 (0)",
+                    "$btn_text_offset": [
+                        18,
+                        0
+                    ],
+                    "$btn_text_scale": 0.82,
+                    "offset": [
+                        0,
+                        0
+                    ],
+                    "size": [
+                        74,
+                        19
+                    ]
+                }
+            },
+            {
+                "btn_scope_server@BlueprintTableUI.icon_action_btn": {
+                    "$event": "#Blueprint.scope_server",
+                    "$btn_icon": "textures/ui/world_glyph_color",
+                    "$btn_icon_size": [
+                        11,
+                        11
+                    ],
+                    "$btn_icon_offset": [
+                        5,
+                        0
+                    ],
+                    "$btn_text": "存档公开 (0)",
+                    "$btn_text_offset": [
+                        18,
+                        0
+                    ],
+                    "$btn_text_scale": 0.82,
+                    "offset": [
+                        76,
+                        0
+                    ],
+                    "size": [
+                        86,
+                        19
+                    ]
+                }
+            },
+            {
+                "lib_search_input@common.text_edit_box": {
+                    "$place_holder_text": "搜索名称/作者…",
+                    "$place_holder_text_color": [
+                        0.6,
+                        0.6,
+                        0.6
+                    ],
+                    "$text_box_name": "#Blueprint.lib_search",
+                    "$text_box_text_color": [
+                        1,
+                        1,
+                        1
+                    ],
+                    "$text_edit_box_content_binding_name": "#Blueprint.lib_search_content",
+                    "anchor_from": "top_left",
+                    "anchor_to": "top_left",
+                    "layer": 3,
+                    "max_length": 24,
+                    "offset": [
+                        166,
+                        0
+                    ],
+                    "size": [
+                        114,
+                        19
+                    ]
+                }
+            },
+            {
+                "btn_lib_refresh@BlueprintTableUI.icon_only_btn": {
+                    "$event": "#Blueprint.lib_refresh",
+                    "$btn_icon": "textures/ui/refresh_light",
+                    "offset": [
+                        283,
+                        0
+                    ],
+                    "size": [
+                        19,
+                        19
+                    ]
+                }
+            },
+            {
+                "lib_list@BlueprintTableUI.recessed_scroll": {
+                    "$scrolling_content": "BlueprintTableUI.library_list_grid",
+                    "offset": [
+                        0,
+                        23
+                    ],
+                    "size": [
+                        186,
+                        129
+                    ]
+                }
+            },
+            {
+                "lib_empty": {
+                    "type": "panel",
+                    "visible": "$lib_empty_visible",
+                    "anchor_from": "top_left",
+                    "anchor_to": "top_left",
+                    "offset": [
+                        0,
+                        23
+                    ],
+                    "size": [
+                        178,
+                        129
+                    ],
+                    "layer": 6,
+                    "controls": [
+                        {
+                            "label": {
+                                "type": "label",
+                                "anchor_from": "center",
+                                "anchor_to": "center",
+                                "color": [
+                                    0.85,
+                                    0.85,
+                                    0.85
+                                ],
+                                "font_type": "default",
+                                "font_scale_factor": 0.85,
+                                "shadow": true,
+                                "text": "暂无蓝图",
+                                "text_alignment": "center"
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "lib_detail_card": {
+                    "type": "image",
+                    "anchor_from": "top_left",
+                    "anchor_to": "top_left",
+                    "offset": [
+                        190,
+                        23
+                    ],
+                    "size": [
+                        112,
+                        66
+                    ],
+                    "layer": 1,
+                    "texture": "textures/ui/skybluetech/info_bg",
+                    "keep_ratio": false,
+                    "fill": true,
+                    "controls": [
+                        {
+                            "name": {
+                                "type": "label",
+                                "anchor_from": "top_left",
+                                "anchor_to": "top_left",
+                                "offset": [
+                                    6,
+                                    4
+                                ],
+                                "size": [
+                                    100,
+                                    11
+                                ],
+                                "layer": 2,
+                                "color": [
+                                    0.16,
+                                    0.16,
+                                    0.16
+                                ],
+                                "font_type": "default",
+                                "font_scale_factor": 0.86,
+                                "shadow": false,
+                                "text": "未选择蓝图",
+                                "text_alignment": "left"
+                            }
+                        },
+                        {
+                            "meta1": {
+                                "type": "label",
+                                "anchor_from": "top_left",
+                                "anchor_to": "top_left",
+                                "offset": [
+                                    6,
+                                    17
+                                ],
+                                "size": [
+                                    100,
+                                    10
+                                ],
+                                "layer": 2,
+                                "color": [
+                                    0.34,
+                                    0.36,
+                                    0.40
+                                ],
+                                "font_type": "default",
+                                "font_scale_factor": 0.74,
+                                "shadow": false,
+                                "text": "",
+                                "text_alignment": "left"
+                            }
+                        },
+                        {
+                            "meta2": {
+                                "type": "label",
+                                "anchor_from": "top_left",
+                                "anchor_to": "top_left",
+                                "offset": [
+                                    6,
+                                    28
+                                ],
+                                "size": [
+                                    100,
+                                    10
+                                ],
+                                "layer": 2,
+                                "color": [
+                                    0.34,
+                                    0.36,
+                                    0.40
+                                ],
+                                "font_type": "default",
+                                "font_scale_factor": 0.74,
+                                "shadow": false,
+                                "text": "",
+                                "text_alignment": "left"
+                            }
+                        },
+                        {
+                            "preview_0@BlueprintTableUI.preview_mini_slot": {
+                                "offset": [
+                                    7,
+                                    43
+                                ]
+                            }
+                        },
+                        {
+                            "preview_1@BlueprintTableUI.preview_mini_slot": {
+                                "offset": [
+                                    27,
+                                    43
+                                ]
+                            }
+                        },
+                        {
+                            "preview_2@BlueprintTableUI.preview_mini_slot": {
+                                "offset": [
+                                    47,
+                                    43
+                                ]
+                            }
+                        },
+                        {
+                            "preview_3@BlueprintTableUI.preview_mini_slot": {
+                                "offset": [
+                                    67,
+                                    43
+                                ]
+                            }
+                        },
+                        {
+                            "preview_4@BlueprintTableUI.preview_mini_slot": {
+                                "offset": [
+                                    87,
+                                    43
+                                ]
+                            }
+                        }
+                    ]
+                }
+            },
+            {
+                "btn_lib_import@BlueprintTableUI.icon_action_btn": {
+                    "$event": "#Blueprint.lib_import",
+                    "$btn_icon": "textures/ui/icon_import",
+                    "$btn_text": "导入到工作台",
+                    "offset": [
+                        190,
+                        92
+                    ],
+                    "size": [
+                        112,
+                        19
+                    ]
+                }
+            },
+            {
+                "btn_lib_transfer@BlueprintTableUI.icon_action_btn": {
+                    "$event": "#Blueprint.lib_transfer",
+                    "$btn_icon": "textures/ui/backup_replace",
+                    "$btn_text": "上传存档公开",
+                    "offset": [
+                        190,
+                        113
+                    ],
+                    "size": [
+                        112,
+                        19
+                    ]
+                }
+            },
+            {
+                "btn_lib_rename@BlueprintTableUI.icon_action_btn": {
+                    "$event": "#Blueprint.lib_rename",
+                    "$btn_icon": "textures/ui/book_edit_default",
+                    "$btn_icon_size": [
+                        11,
+                        11
+                    ],
+                    "$btn_icon_offset": [
+                        4,
+                        0
+                    ],
+                    "$btn_text": "改名",
+                    "$btn_text_offset": [
+                        18,
+                        0
+                    ],
+                    "$btn_text_scale": 0.82,
+                    "offset": [
+                        190,
+                        134
+                    ],
+                    "size": [
+                        54,
+                        18
+                    ]
+                }
+            },
+            {
+                "btn_lib_delete@BlueprintTableUI.icon_action_btn": {
+                    "$event": "#Blueprint.lib_delete",
+                    "$default_texture": "textures/ui/skybluetech/red_button_default",
+                    "$hover_texture": "textures/ui/skybluetech/red_button_default",
+                    "$pressed_texture": "textures/ui/skybluetech/red_button_pressed",
+                    "$btn_icon": "textures/ui/trash_default",
+                    "$btn_icon_size": [
+                        11,
+                        11
+                    ],
+                    "$btn_icon_offset": [
+                        4,
+                        0
+                    ],
+                    "$btn_text": "删除",
+                    "$btn_text_color": [
+                        0.20,
+                        0.06,
+                        0.06
+                    ],
+                    "$btn_text_offset": [
+                        18,
+                        0
+                    ],
+                    "$btn_text_scale": 0.84,
+                    "$btn_text_shadow": false,
+                    "offset": [
+                        247,
+                        134
+                    ],
+                    "size": [
+                        55,
+                        18
+                    ]
+                }
+            }
+        ]
+    },
+    "rename_modal": {
+        "type": "input_panel",
+        "$rename_modal_visible|default": false,
+        "size": [
+            302,
+            152
+        ],
+        "layer": 40,
+        "modal": true,
+        "visible": "$rename_modal_visible",
+        "controls": [
+            {
+                "dim": {
+                    "type": "image",
+                    "size": [
+                        "100%",
+                        "100%"
+                    ],
+                    "layer": 1,
+                    "texture": "textures/ui/white_background",
+                    "color": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "alpha": 0.55
+                }
+            },
+            {
+                "dialog": {
+                    "type": "panel",
+                    "anchor_from": "center",
+                    "anchor_to": "center",
+                    "size": [
+                        174,
+                        70
+                    ],
+                    "layer": 2,
+                    "controls": [
+                        {
+                            "bg@common.dialog_background_opaque": {
+                                "layer": 1
+                            }
+                        },
+                        {
+                            "title": {
+                                "type": "label",
+                                "anchor_from": "top_left",
+                                "anchor_to": "top_left",
+                                "offset": [
+                                    8,
+                                    6
+                                ],
+                                "layer": 3,
+                                "color": "$title_text_color",
+                                "font_type": "default",
+                                "font_scale_factor": 0.95,
+                                "shadow": false,
+                                "text": "重命名蓝图"
+                            }
+                        },
+                        {
+                            "rename_input@common.text_edit_box": {
+                                "$place_holder_text": "输入新名称…",
+                                "$place_holder_text_color": [
+                                    0.6,
+                                    0.6,
+                                    0.6
+                                ],
+                                "$text_box_name": "#Blueprint.rename_edit",
+                                "$text_box_text_color": [
+                                    1,
+                                    1,
+                                    1
+                                ],
+                                "$text_edit_box_content_binding_name": "#Blueprint.rename_edit_content",
+                                "anchor_from": "top_left",
+                                "anchor_to": "top_left",
+                                "offset": [
+                                    8,
+                                    21
+                                ],
+                                "size": [
+                                    158,
+                                    19
+                                ],
+                                "layer": 3,
+                                "max_length": 24
+                            }
+                        },
+                        {
+                            "btn_rename_cancel@BlueprintTableUI.text_action_btn": {
+                                "$event": "#Blueprint.rename_cancel",
+                                "$btn_text": "取消",
+                                "offset": [
+                                    8,
+                                    45
+                                ],
+                                "size": [
+                                    76,
+                                    18
+                                ]
+                            }
+                        },
+                        {
+                            "btn_rename_ok@BlueprintTableUI.text_action_btn": {
+                                "$event": "#Blueprint.rename_ok",
+                                "$btn_text": "保存名称",
+                                "$btn_text_color": [
+                                    0.12,
+                                    0.45,
+                                    0.16
+                                ],
+                                "offset": [
+                                    90,
+                                    45
+                                ],
+                                "size": [
+                                    76,
+                                    18
+                                ]
+                            }
                         }
                     ]
                 }
@@ -168,246 +2278,273 @@
         "anchor_to": "top_left",
         "offset": [
             7,
-            17
+            22
         ],
         "size": [
-            204,
-            92
+            302,
+            152
         ],
         "controls": [
             {
-                "input@common.text_edit_box": {
-                    "$place_holder_text": "输入蓝图码…",
-                    "$text_box_name": "#Blueprint.edit",
-                    "$text_box_text_color": [
-                        1,
-                        1,
-                        1
-                    ],
-                    "anchor_from": "top_left",
-                    "anchor_to": "top_left",
-                    "layer": 3,
-                    "max_length": 2048,
-                    "offset": [
-                        0,
-                        0
-                    ],
-                    "size": [
-                        168,
-                        16
-                    ]
-                }
+                "page_build@BlueprintTableUI.page_build": {}
             },
             {
-                "paste@BlueprintTableUI.action": {
-                    "$event": "#Blueprint.paste",
-                    "$label_color": [
-                        0,
-                        0.3333,
-                        1
-                    ],
-                    "$label_text": "粘贴",
-                    "anchor_from": "top_left",
-                    "anchor_to": "top_left",
-                    "offset": [
-                        169,
-                        0
-                    ],
-                    "size": [
-                        35,
-                        16
-                    ]
-                }
+                "page_scan@BlueprintTableUI.page_scan": {}
             },
             {
-                "copy@BlueprintTableUI.action": {
-                    "$event": "#Blueprint.copy",
-                    "$label_color": [
-                        0,
-                        0.6667,
-                        0
-                    ],
-                    "$label_text": "复制",
-                    "anchor_from": "top_left",
-                    "anchor_to": "top_left",
-                    "offset": [
-                        169,
-                        0
-                    ],
-                    "size": [
-                        35,
-                        16
-                    ]
-                }
+                "page_library@BlueprintTableUI.page_library": {}
             },
             {
-                "materials@common.scrolling_panel": {
-                    "$scrolling_content": "BlueprintTableUI.grid",
-                    "$show_background": true,
-                    "anchor_from": "top_left",
-                    "anchor_to": "top_left",
-                    "layer": 2,
-                    "offset": [
-                        0,
-                        18
-                    ],
-                    "size": [
-                        204,
-                        48
-                    ]
-                }
-            },
-            {
-                "status": {
-                    "type": "label",
-                    "anchor_from": "top_left",
-                    "anchor_to": "top_left",
-                    "offset": [
-                        0,
-                        66
-                    ],
-                    "size": [
-                        204,
-                        10
-                    ],
-                    "layer": 3,
-                    "color": [
-                        0.22,
-                        0.22,
-                        0.22
-                    ],
-                    "font_scale_factor": 0.8,
-                    "text": ""
-                }
-            },
-            {
-                "save@BlueprintTableUI.action": {
-                    "$event": "#Blueprint.save",
-                    "$label_color": [
-                        0.2588,
-                        0.2588,
-                        0.2588
-                    ],
-                    "$label_text": "保存模式",
-                    "anchor_from": "top_left",
-                    "anchor_to": "top_left",
-                    "offset": [
-                        0,
-                        78
-                    ],
-                    "size": [
-                        46,
-                        16
-                    ]
-                }
-            },
-            {
-                "build@BlueprintTableUI.action": {
-                    "$event": "#Blueprint.build",
-                    "$label_color": [
-                        0.2588,
-                        0.2588,
-                        0.2588
-                    ],
-                    "$label_text": "搭建模式",
-                    "anchor_from": "top_left",
-                    "anchor_to": "top_left",
-                    "offset": [
-                        47,
-                        78
-                    ],
-                    "size": [
-                        46,
-                        16
-                    ]
-                }
-            },
-            {
-                "select@BlueprintTableUI.action": {
-                    "$event": "#Blueprint.select",
-                    "$label_color": [
-                        0.2588,
-                        0.2588,
-                        0.2588
-                    ],
-                    "$label_text": "选择范围",
-                    "anchor_from": "top_left",
-                    "anchor_to": "top_left",
-                    "offset": [
-                        95,
-                        78
-                    ],
-                    "size": [
-                        48,
-                        16
-                    ]
-                }
-            },
-            {
-                "confirm@BlueprintTableUI.action": {
-                    "$event": "#Blueprint.confirm",
-                    "$label_color": [
-                        0.2588,
-                        0.2588,
-                        0.2588
-                    ],
-                    "$label_text": "确定",
-                    "anchor_from": "top_left",
-                    "anchor_to": "top_left",
-                    "offset": [
-                        161,
-                        78
-                    ],
-                    "size": [
-                        43,
-                        16
-                    ]
-                }
+                "rename_modal@BlueprintTableUI.rename_modal": {}
             }
         ]
     },
-    "grid": {
-        "type": "grid",
-        "size": [
-            "100%",
-            "default"
-        ],
-        "collection_name": "bp_materials",
-        "grid_dimensions": [
-            5,
-            1
-        ],
-        "grid_item_template": "BlueprintTableUI.cell",
-        "grid_rescaling_type": "horizontal",
-        "maximum_grid_items": 1024,
-        "property_bag": {
-            "#maximum_grid_items": 0
-        },
-        "bindings": [
+    "screen_content": {
+        "type": "panel",
+        "$title_text": "蓝图工作台",
+        "$show_led": false,
+        "controls": [
             {
-                "binding_name_override": "#maximum_grid_items",
-                "binding_collection_name": "bp_materials",
-                "binding_condition": "always_when_visible",
-                "binding_type": "collection",
-                "binding_name": "#Blueprint.count"
+                "container_gamepad_helpers@common.container_gamepad_helpers": {
+                    "layer": 3
+                }
+            },
+            {
+                "root_panel@common.root_panel": {
+                    "size": [
+                        316,
+                        218
+                    ],
+                    "layer": 0,
+                    "controls": [
+                        {
+                            "top_tabs": {
+                                "type": "panel",
+                                "anchor_from": "top_left",
+                                "anchor_to": "top_left",
+                                "offset": [
+                                    0,
+                                    0
+                                ],
+                                "size": [
+                                    256,
+                                    24
+                                ],
+                                "layer": 0,
+                                "controls": [
+                                    {
+                                        "tab_build@BlueprintTableUI.top_tab": {
+                                            "$event": "#Blueprint.tab_build",
+                                            "$tab_default": "textures/ui/TabTopFrontLeftMost",
+                                            "$tab_hover": "textures/ui/TabTopFrontLeftMost",
+                                            "$tab_pressed": "textures/ui/TabTopFrontLeftMost",
+                                            "$tab_icon": "textures/ui/icon_recipe_construction",
+                                            "$tab_text": "搭建工作台",
+                                            "$tab_label_color": [
+                                                0.16,
+                                                0.16,
+                                                0.16
+                                            ],
+                                            "offset": [
+                                                0,
+                                                0
+                                            ],
+                                            "size": [
+                                                84,
+                                                24
+                                            ],
+                                            "layer": 4
+                                        }
+                                    },
+                                    {
+                                        "tab_scan@BlueprintTableUI.top_tab": {
+                                            "$event": "#Blueprint.tab_scan",
+                                            "$tab_default": "textures/ui/TabTopBack",
+                                            "$tab_hover": "textures/ui/TabTopBackHover",
+                                            "$tab_pressed": "textures/ui/TabTopFront",
+                                            "$tab_icon": "textures/ui/icon_book_writable",
+                                            "$tab_text": "采集与保存",
+                                            "$tab_label_color": [
+                                                0.90,
+                                                0.90,
+                                                0.90
+                                            ],
+                                            "offset": [
+                                                84,
+                                                2
+                                            ],
+                                            "size": [
+                                                84,
+                                                22
+                                            ],
+                                            "layer": 1
+                                        }
+                                    },
+                                    {
+                                        "tab_library@BlueprintTableUI.top_tab": {
+                                            "$event": "#Blueprint.tab_library",
+                                            "$tab_default": "textures/ui/TabTopBack",
+                                            "$tab_hover": "textures/ui/TabTopBackHover",
+                                            "$tab_pressed": "textures/ui/TabTopFront",
+                                            "$tab_icon": "textures/ui/storageIconColor",
+                                            "$tab_text": "蓝图库",
+                                            "$tab_label_color": [
+                                                0.90,
+                                                0.90,
+                                                0.90
+                                            ],
+                                            "offset": [
+                                                168,
+                                                2
+                                            ],
+                                            "size": [
+                                                72,
+                                                22
+                                            ],
+                                            "layer": 1
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "bg@common.dialog_background_opaque": {
+                                "anchor_from": "top_left",
+                                "anchor_to": "top_left",
+                                "offset": [
+                                    0,
+                                    20
+                                ],
+                                "size": [
+                                    316,
+                                    198
+                                ],
+                                "layer": 2,
+                                "controls": [
+                                    {
+                                        "title_bar@SkybluePanelLib.machine_title_bar": {
+                                            "offset": [
+                                                8,
+                                                6
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "facing_label": {
+                                            "type": "label",
+                                            "anchor_from": "top_right",
+                                            "anchor_to": "top_right",
+                                            "offset": [
+                                                -22,
+                                                6
+                                            ],
+                                            "size": [
+                                                56,
+                                                10
+                                            ],
+                                            "layer": 3,
+                                            "color": [
+                                                0.38,
+                                                0.38,
+                                                0.38
+                                            ],
+                                            "font_type": "default",
+                                            "font_scale_factor": 0.85,
+                                            "shadow": false,
+                                            "text": "朝向：北",
+                                            "text_alignment": "right"
+                                        }
+                                    },
+                                    {
+                                        "close@common.close_button": {
+                                            "offset": [
+                                                -2,
+                                                0
+                                            ],
+                                            "layer": 5
+                                        }
+                                    },
+                                    {
+                                        "header_divider": {
+                                            "type": "image",
+                                            "anchor_from": "top_left",
+                                            "anchor_to": "top_left",
+                                            "offset": [
+                                                7,
+                                                18
+                                            ],
+                                            "size": [
+                                                302,
+                                                1
+                                            ],
+                                            "layer": 2,
+                                            "texture": "textures/ui/skybluetech/border_line",
+                                            "keep_ratio": false,
+                                            "fill": true
+                                        }
+                                    },
+                                    {
+                                        "main@BlueprintTableUI.content": {
+                                            "layer": 2
+                                        }
+                                    },
+                                    {
+                                        "status_bar": {
+                                            "type": "image",
+                                            "anchor_from": "top_left",
+                                            "anchor_to": "top_left",
+                                            "offset": [
+                                                7,
+                                                177
+                                            ],
+                                            "size": [
+                                                302,
+                                                15
+                                            ],
+                                            "layer": 2,
+                                            "texture": "textures/ui/skybluetech/info_bg",
+                                            "keep_ratio": false,
+                                            "fill": true,
+                                            "controls": [
+                                                {
+                                                    "status": {
+                                                        "type": "label",
+                                                        "anchor_from": "left_middle",
+                                                        "anchor_to": "left_middle",
+                                                        "offset": [
+                                                            6,
+                                                            0
+                                                        ],
+                                                        "size": [
+                                                            290,
+                                                            11
+                                                        ],
+                                                        "layer": 3,
+                                                        "color": [
+                                                            0.24,
+                                                            0.24,
+                                                            0.24
+                                                        ],
+                                                        "font_type": "default",
+                                                        "font_scale_factor": 0.8,
+                                                        "shadow": false,
+                                                        "text": "",
+                                                        "text_alignment": "left"
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
             }
         ]
     },
     "main@common.inventory_screen_common": {
-        "$content_size": [
-            204,
-            94
-        ],
-        "$has_tabs": false,
-        "$has_upgrades": false,
-        "$machine_content": "BlueprintTableUI.content",
-        "$panel_size": [
-            218,
-            206
-        ],
-        "$screen_content": "SkybluePanelLib.machine_screen",
-        "$show_led": false,
+        "$screen_content": "BlueprintTableUI.screen_content",
         "$title_text": "蓝图工作台"
-    },
-    "namespace": "BlueprintTableUI"
+    }
 }

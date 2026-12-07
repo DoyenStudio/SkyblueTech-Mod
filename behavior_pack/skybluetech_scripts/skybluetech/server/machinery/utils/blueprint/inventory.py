@@ -4,7 +4,7 @@ from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
 from skybluetech_scripts.tooldelta.internal import GetServer
 from mod.server.extraServerApi import GetMinecraftEnum, GetPlayerList
 from skybluetech_scripts.tooldelta.events.server.world import AddServerPlayerEvent
-from ....common.utils.blueprint import material_key
+from .....common.utils.blueprint import material_key
 
 INVENTORY = GetMinecraftEnum().ItemPosType.INVENTORY
 REFUND_KEY = "skybluetech:blueprint_refunds"

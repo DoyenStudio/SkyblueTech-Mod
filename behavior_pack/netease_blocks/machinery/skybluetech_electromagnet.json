@@ -3,7 +3,7 @@
     "minecraft:block": {
         "description": {
             "identifier": "skybluetech:electromagnet",
-            "category": "skybluetech",
+            "category": "none",
             "traits": {
                 "minecraft:placement_direction": {
                     "enabled_states": [

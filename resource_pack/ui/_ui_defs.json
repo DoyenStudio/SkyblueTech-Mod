@@ -63,6 +63,7 @@
         "ui/machinery/MagmaCentrifugeUI.json",
         "ui/machinery/MagmaFurnaceUI.json",
         "ui/machinery/MetalPressUI.json",
+        "ui/machinery/MinerUI.json",
         "ui/machinery/MiniMinerUI.json",
         "ui/machinery/MixedMaceratorUI.json",
         "ui/machinery/MixerUI.json",

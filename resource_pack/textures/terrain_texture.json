@@ -1215,6 +1215,9 @@
         "skybluetech:methane_mud": {
             "textures": "textures/fluid/methane_mud"
         },
+        "skybluetech:miner": {
+            "textures": "textures/models/miner_texture"
+        },
         "skybluetech:mini_miner": {
             "textures": "textures/models/mini_miner_texture"
         },

@@ -18,6 +18,8 @@ CARDINAL_BLOCKS = id_enum.Machinery.all() | {id_enum.RESIN_COLLECTOR, id_enum.FA
 LAYERED_DROPS = {base: base for base in LAYERED_MACHINE_HEIGHTS}
 LAYERED_DROPS[id_enum.Machinery.INDUSTRIAL_CENTRIFUGE_UPSIDE] = id_enum.Machinery.INDUSTRIAL_CENTRIFUGE
 CARDINAL_BLOCKS.difference_update(LAYERED_DROPS)
+# 采矿机由自身 OnDestroy 按 (dim, base_pos) 去重掉落，避免连锁挖掘触发多次掉落。
+LAYERED_DROPS.pop(id_enum.Machinery.MINER, None)
 
 
 @DestroyBlockEvent.Listen()

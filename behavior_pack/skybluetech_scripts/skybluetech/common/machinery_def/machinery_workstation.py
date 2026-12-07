@@ -857,6 +857,24 @@ recipes = RecipesCollection(
         MRecipe.LEVEL_IRON,
         8,
     ),
+    # miner
+    MRecipe(
+        {
+            0: Input(tag_enum.PlateTag.ENHANCED_ALLOY, is_tag=True),
+            1: Input(id_enum.ControlCircuit.ADVANCED),
+            2: Input(tag_enum.PlateTag.ENHANCED_ALLOY, is_tag=True),
+            3: Input(id_enum.HEAVY_STEEL_MACHINE_BASE),
+            4: Input(id_enum.Machinery.MINI_MINER),
+            5: Input(id_enum.HEAVY_STEEL_MACHINE_BASE),
+            6: Input(id_enum.MACHINERY_BASE_LIGHT),
+            7: Input(id_enum.ItemPipe.INVAR),
+            8: Input(id_enum.MACHINERY_BASE_LIGHT),
+        },
+        id_enum.Machinery.MINER,
+        MRecipe.LEVEL_INVAR,
+        MRecipe.LEVEL_INVAR,
+        16,
+    ),
     # mini miner
     MRecipe(
         {

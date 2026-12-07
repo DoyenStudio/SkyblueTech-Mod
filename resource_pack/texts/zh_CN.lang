@@ -403,6 +403,7 @@ item.skybluetech:skyblue_helmet.name=蔚蓝头盔
 item.skybluetech:skyblue_helmet_useless.name=蔚蓝头盔
 item.skybluetech:skyblue_leggings.name=蔚蓝护腿
 item.skybluetech:skyblue_leggings_useless.name=蔚蓝护腿
+tile.skybluetech:miner.name=采矿机
 tile.skybluetech:mini_miner.name=迷你采矿机
 item.skybluetech:battery_leadacid.name=铅酸电池
 tile.skybluetech:gas_burning_generator.name=小型燃气发电机

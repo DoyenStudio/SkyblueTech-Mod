@@ -64,6 +64,9 @@ def isContainer(blockName, dim=None, xyz=None):
     "方块是否为可连接的物品容器: 只要能获取到容器大小即可连接。"
     if blockName in _BLOCKED_BLOCK_NAMES:
         return False
+    if blockName == Machinery.MINER and dim is not None and xyz is not None:
+        states = CF.CreateBlockState(LEVEL_ID).GetBlockStates(xyz, dim)
+        return states is not None and states.get("skybluetech:layer") == 1
     if dim is not None and xyz is not None:
         size = CF.CreateItem(LEVEL_ID).GetContainerSize(xyz, dim)
         if size is not None and size > 0:
@@ -74,6 +77,12 @@ def isContainer(blockName, dim=None, xyz=None):
             CF.CreateBlockInfo(LEVEL_ID).GetBlockTags(blockName)
         )
     return "skybluetech_container" in tags
+
+
+def can_connect_item_container_face(block_name, dim, pos, face):
+    if block_name != Machinery.MINER:
+        return True
+    return face == 1
 
 
 def _broadcast_push_in(dim, pos, slot, item, block_name):
@@ -498,6 +507,7 @@ logic_module = LogicModule(
     on_transmittable_block_placed_later=onMachineryPlacedLater,
     on_network_tick=onNetworkTick,
     blocked_block_names=_BLOCKED_BLOCK_NAMES,
+    native_face_check_func=can_connect_item_container_face,
 )
 logic_module.transfer_capability = "radium:item"
 

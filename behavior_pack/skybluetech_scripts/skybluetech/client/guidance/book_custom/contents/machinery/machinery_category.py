@@ -293,6 +293,12 @@ machinery_source_extraction_toc = _split_toc(
         machinery_source_extraction.forester,
     ),
     TOCPageSection(
+        id_enum.Machinery.MINER,
+        0,
+        None,
+        machinery_source_extraction.miner,
+    ),
+    TOCPageSection(
         id_enum.Machinery.MINI_MINER,
         0,
         None,

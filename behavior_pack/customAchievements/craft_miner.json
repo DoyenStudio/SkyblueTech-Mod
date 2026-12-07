@@ -1,0 +1,16 @@
+{
+    "node_ID": "skybluetech:craft_miner",
+    "parent_node": "skybluetech:craft_mini_miner",
+    "title": "锡老板",
+    "unfinished_icon": "textures/icon/miner_icon",
+    "finished_icon": "textures/icon/miner_icon",
+    "goal_details": {
+        "item_dict": {
+            "newItemName": "skybluetech:miner"
+        },
+        "goal_type": "default_get"
+    },
+    "goal_number": 1,
+    "depend_parent": true,
+    "node_description": "制造一台采矿机， 更高效地进行自动化采矿。\n\n§8§o你知道的； 这游戏叫“挖矿和合成”。"
+}

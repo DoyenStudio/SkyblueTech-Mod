@@ -2,7 +2,10 @@
 from collections import Counter
 from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
 from .....common.define.id_enum import Machinery
-from .....common.define.machinery import LAYERED_MACHINE_HEIGHTS
+from .....common.define.machinery import (
+    LAYERED_MACHINE_EXTRA_OFFSETS,
+    LAYERED_MACHINE_HEIGHTS,
+)
 from .....common.utils import blueprint as bp
 from ..bans import is_machine_banned
 
@@ -220,6 +223,15 @@ def inspect_unit(dim, parts):
                     return None, None
                 if upper["name"] != AIR:
                     return [], above
+            for dx, dy, dz in LAYERED_MACHINE_EXTRA_OFFSETS.get(variant.name, ()):
+                side = (pos[0] + dx, pos[1] + dy, pos[2] + dz)
+                if not loaded(dim, side):
+                    return None, None
+                other = info.GetBlockNew(side, dim)
+                if not other:
+                    return None, None
+                if other["name"] != AIR:
+                    return [], side
         elif block["name"] != variant.name or state.GetBlockStates(pos, dim) != variant.states:
             return [], pos
         elif variant.color is not None and bed_color(pos, dim) != variant.color:

@@ -16,6 +16,7 @@ from . import (
     hydroponic_bed_sand,
     industrial_centrifuge,
     industrial_fan,
+    miner,
     oilfuel_generator,
     rf_repeater_plant,
     shocker,

@@ -88,6 +88,8 @@ class MachineryWorkstation(OperationListener, ItemUpgradeControl, GUIControl):
             wrench_level = 0
         for rcp in Recipes:
             input_items = rcp.input_items
+            if not input_items:
+                continue
             materials_ok = True
             for slot in range(9):
                 slotitem = slotitems.get(slot)

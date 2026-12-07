@@ -45,6 +45,7 @@ from .electric_machinery_workstation import ElectricMachineryWorkstationUI
 from .magma_centrifuge import MagmaCentrifugeUI
 from .magma_furnace import MagmaFurnaceUI
 from .metal_press import MetalPressUI
+from .miner import MinerUI
 from .mini_miner import MiniMinerUI
 from .mixed_macerator import MixedMaceratorUI
 from .mixer import MixerUI

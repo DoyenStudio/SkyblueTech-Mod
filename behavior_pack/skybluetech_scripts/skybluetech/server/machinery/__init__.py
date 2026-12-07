@@ -57,6 +57,7 @@ from .heat_conductor import HeatConductor
 from .magma_furnace import MagmaFurnace
 from .magma_centrifuge import MagmaCentrifuge
 from .metal_press import MetalPress
+from .miner import Miner
 from .mini_miner import MiniMiner
 from .mixed_macerator import MixedMacerator
 from .mixer import Mixer

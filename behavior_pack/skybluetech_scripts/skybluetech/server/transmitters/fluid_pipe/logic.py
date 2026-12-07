@@ -32,6 +32,9 @@ def isFluidContainer(blockName, dim=None, xyz=None):
     # type: (str, int | None, tuple[int, int, int] | None) -> bool
     if blockName in _BLOCKED_BLOCK_NAMES:
         return False
+    if blockName == Machinery.MINER and dim is not None and xyz is not None:
+        states = CF.CreateBlockState(LEVEL_ID).GetBlockStates(xyz, dim)
+        return states is not None and states.get("skybluetech:layer") == 1
     tags = _block_tags_cache.get(blockName)
     if tags is None:
         tags = _block_tags_cache[blockName] = set(
@@ -41,6 +44,8 @@ def isFluidContainer(blockName, dim=None, xyz=None):
 
 
 def can_connect_fluid_container_face(block_name, dim, pos, face):
+    if block_name == Machinery.MINER:
+        return face in (2, 3, 4, 5)
     if block_name != Machinery.OILFUEL_GENERATOR:
         return True
     states = CF.CreateBlockState(LEVEL_ID).GetBlockStates(pos, dim) or {}

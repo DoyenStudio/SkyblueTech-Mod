@@ -9,6 +9,7 @@ from ...export import energy
 from ... import transferlib
 from ...machinery.core.pool import GetMachineWithoutCls
 from ....common.define.facing import OPPOSITE_FACING
+from ....common.define.id_enum import Machinery
 
 from ..base import LogicModule
 from .define import WireNetwork, WireAccessPoint, TRANSFER_SPEED_MAPPING
@@ -39,6 +40,9 @@ def isWire(blockName):
 
 def isRFMachine(blockName, dim=None, xyz=None):
     # type: (str, int | None, tuple[int, int, int] | None) -> bool
+    if blockName == Machinery.MINER and dim is not None and xyz is not None:
+        states = CF.CreateBlockState(LEVEL_ID).GetBlockStates(xyz, dim)
+        return states is not None and states.get("skybluetech:layer") == 1
     tags = _block_tags_cache.get(blockName)
     if tags is None:
         tags = _block_tags_cache[blockName] = set(
@@ -46,6 +50,12 @@ def isRFMachine(blockName, dim=None, xyz=None):
         )
     return (energy.IsExternalEnergyBlock(blockName) or
             "redstoneflux_accepter" in tags or "redstoneflux_provider" in tags)
+
+
+def can_connect_energy_face(block_name, dim, pos, face):
+    if block_name != Machinery.MINER:
+        return True
+    return face in (2, 3, 4, 5)
 
 
 def isSkyblueMachine(block_tags):
@@ -191,6 +201,7 @@ logic_module = LogicModule(
     on_network_tick=onNetworkTick,
     provider_check_func=isPowerProvider,
     accepter_check_func=isPowerAccepter,
+    native_face_check_func=can_connect_energy_face,
 )
 
 

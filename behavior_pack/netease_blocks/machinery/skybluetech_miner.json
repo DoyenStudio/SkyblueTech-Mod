@@ -1,0 +1,128 @@
+{
+    "format_version": "1.21.70",
+    "minecraft:block": {
+        "components": {
+            "minecraft:loot": "loot_tables/skybluetech_empty.json",
+            "minecraft:destructible_by_mining": {
+                "seconds_to_destroy": 3.5
+            },
+            "minecraft:geometry": {
+                "identifier": "geometry.skybluetech.miner",
+                "bone_visibility": {
+                    "block1": "q.block_state('skybluetech:layer') == 0",
+                    "block2": "q.block_state('skybluetech:layer') == 1",
+                    "side": "q.block_state('skybluetech:layer') >= 2"
+                }
+            },
+            "minecraft:light_dampening": 0,
+            "minecraft:material_instances": {
+                "*": {
+                    "render_method": "opaque",
+                    "texture": "skybluetech:miner"
+                }
+            },
+            "minecraft:item_visual": {
+                "geometry": "geometry.skybluetech.miner_item",
+                "material_instances": {
+                    "*": {
+                        "render_method": "opaque",
+                        "texture": "skybluetech:miner"
+                    }
+                }
+            },
+            "netease:block_container": {
+                "container_size": 12,
+                "custom_description": "采矿机",
+                "screen_name": "MinerUI.main"
+            },
+            "netease:block_entity": {
+                "tick": false,
+                "movable": false
+            },
+            "netease:custom_tips": {
+                "value": "\n§7消耗能量与润滑油，精准挖掘下方 §f33x64x33§7 范围内的矿石。\n§b物品管道从控制器顶面接入，线缆与润滑油管道从控制器侧面接入。"
+            },
+            "netease:listen_block_remove": {
+                "value": true
+            },
+            "netease:tier": {
+                "destroy_special": true,
+                "digger": "pickaxe",
+                "level": 2
+            },
+            "tag:piston_denier": {},
+            "tag:redstoneflux_accepter": {},
+            "tag:redstoneflux_appliance": {},
+            "tag:redstoneflux_connectable": {},
+            "tag:skybluetech_appliance": {},
+            "tag:skybluetech_container": {},
+            "tag:skybluetech_fluid_container": {},
+            "tag:skybluetech_machine": {}
+        },
+        "description": {
+            "base_block": "netease_container",
+            "category": "skybluetech",
+            "identifier": "skybluetech:miner",
+            "states": {
+                "skybluetech:layer": [
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                ]
+            }
+        },
+        "permutations": [
+            {
+                "condition": "q.block_state('skybluetech:layer') == 2",
+                "components": {
+                    "minecraft:transformation": {
+                        "rotation": [
+                            0,
+                            180,
+                            0
+                        ]
+                    }
+                }
+            },
+            {
+                "condition": "q.block_state('skybluetech:layer') == 3",
+                "components": {
+                    "minecraft:transformation": {
+                        "rotation": [
+                            0,
+                            0,
+                            0
+                        ]
+                    }
+                }
+            },
+            {
+                "condition": "q.block_state('skybluetech:layer') == 4",
+                "components": {
+                    "minecraft:transformation": {
+                        "rotation": [
+                            0,
+                            -90,
+                            0
+                        ]
+                    }
+                }
+            },
+            {
+                "condition": "q.block_state('skybluetech:layer') == 5",
+                "components": {
+                    "minecraft:transformation": {
+                        "rotation": [
+                            0,
+                            90,
+                            0
+                        ]
+                    }
+                }
+            }
+        ]
+    }
+}

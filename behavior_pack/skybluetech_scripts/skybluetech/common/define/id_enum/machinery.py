@@ -60,6 +60,7 @@ class Machinery(SimpleEnum):
     MAGMA_CENTRIFUGE = "skybluetech:magma_centrifuge"
     MAGMA_FURNACE = "skybluetech:magma_furnace"
     METAL_PRESS = "skybluetech:metal_press"
+    MINER = "skybluetech:miner"
     MINI_MINER = "skybluetech:mini_miner"
     MIXED_MACERATOR = "skybluetech:mixed_macerator"
     MIXER = "skybluetech:mixer"

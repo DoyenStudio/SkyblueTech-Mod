@@ -65,7 +65,7 @@ class ElectricMachineryWorkstation(Processor, OperationListener):
         if solder is None or solder.id != SOLDER_ITEM_ID:
             return 0, None
         recipe = self._get_selected_recipe()
-        if recipe is None:
+        if recipe is None or not recipe.input_items:
             return 0, None
         for slot in range(SOLDER_SLOT):
             required = recipe.input_items.get(slot)

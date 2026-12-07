@@ -1642,6 +1642,9 @@
             "up": "skybluetech:baked_mid_lava_static"
         }
     },
+    "skybluetech:miner": {
+        "sound": "iron"
+    },
     "skybluetech:mini_miner": {
         "sound": "iron"
     },

@@ -93,6 +93,33 @@ forester = PageGroup(
     ],
 )
 
+miner = PageGroup(
+    "miner_description",
+    [
+        TextPage(
+            UnfinishedItemName(id_enum.Machinery.MINER),
+            '相比迷你采矿机， 采矿机<text color="§2" t="仅采掘矿物">， 不会采掘石头以及其他方块； 仍然只需要输入能量和润滑油就可开始采矿。\n\n采矿机<text color="§d" t="需要占用 3x2x3 的空间">才能放置， 从上侧边输入<link id="oil" text="润滑油">和能量， 上顶部输出矿产资源。\n\n其只能采集矿物， 无法手动指定更多方块种类。',
+            hyperlink_cbs={
+                "oil": lambda _: CheckRecipe(
+                    id_enum.CommonOil.LUBRICANT, CategoryType.FLUID
+                )
+            },
+        ),
+        TextPage(
+            "",
+            '默认情况下， 采矿机将采集自身下方 33x64x33 立方体内的矿物。\n\n采矿机支持使用<text color="§6" t="机器升级">。特别地， 使用<item id="{expansion}"><link id="expansion" text="范围扩增升级">可以让它的采矿范围扩大到 49x64x49。'.format(
+                expansion=id_enum.Upgraders.GENERIC_EXPANSION_UPGRADER
+            ),
+            hyperlink_cbs={
+                "expansion": lambda _: CheckRecipe(
+                    id_enum.Upgraders.GENERIC_EXPANSION_UPGRADER
+                )
+            },
+        ),
+        MachineryWorkstationRecipePage(id_enum.Machinery.MINER),
+    ],
+)
+
 mini_miner = PageGroup(
     "mini_miner_description",
     [

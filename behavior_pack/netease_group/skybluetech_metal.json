@@ -78,14 +78,23 @@
             "icon": "skybluetech:tin_block",
             "list": [
                 "skybluetech:tin_block",
+                "skybluetech:aluminum_block",
                 "skybluetech:lead_block",
                 "skybluetech:silver_block",
                 "skybluetech:nickel_block",
                 "skybluetech:platinum_block",
+                "skybluetech:titanium_block",
+                "skybluetech:refined_iron_block",
                 "skybluetech:bronze_block",
                 "skybluetech:invar_block",
                 "skybluetech:steel_block",
-                "skybluetech:ultraheatinum_block"
+                "skybluetech:alumite_block",
+                "skybluetech:light_skyblue_block",
+                "skybluetech:soldering_block",
+                "skybluetech:cupronickel_block",
+                "skybluetech:ultraheatinum_block",
+                "skybluetech:superconduct_block",
+                "skybluetech:enhanced_alloy_block"
             ]
         },
         {

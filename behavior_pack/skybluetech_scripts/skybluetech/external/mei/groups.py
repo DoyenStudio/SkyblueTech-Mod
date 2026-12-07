@@ -35,8 +35,9 @@ SHARED = (
         "deepslate_tin_ore", "deepslate_lead_ore", "deepslate_silver_ore", "deepslate_nickel_ore", "deepslate_platinum_ore",
         "deepslate_uranium_ore", "nether_sulfur_ore")),
     ("mei:group.mineral_block", "mei.group.mineral_block", _ids(
-        "tin_block", "lead_block", "silver_block", "nickel_block", "platinum_block", "bronze_block", "invar_block",
-        "steel_block", "ultraheatinum_block")),
+        "aluminum_block", "tin_block", "lead_block", "silver_block", "nickel_block", "platinum_block", "titanium_block",
+        "refined_iron_block", "bronze_block", "invar_block", "steel_block", "alumite_block", "light_skyblue_block",
+        "soldering_block", "cupronickel_block", "ultraheatinum_block", "superconduct_block", "enhanced_alloy_block")),
     ("mei:group.bucket", "mei.group.bucket", _ids(
         "brine_bucket", "chlorine_bucket", "deepslate_lava_bucket", "dilute_brine_bucket", "distilled_water_bucket",
         "heavy_lava_bucket", "hydrogen_bucket", "light_lava_bucket", "liquid_air_bucket", "liquid_resin_bucket",

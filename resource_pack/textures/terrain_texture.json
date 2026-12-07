@@ -896,6 +896,33 @@
         "skybluetech:creative_power_acceptor": {
             "textures": "textures/blocks/machinery/creative_power_acceptor"
         },
+        "skybluetech:cupronickel_block": {
+            "textures": "textures/blocks/metal_block/cupronickel_block"
+        },
+        "skybluetech:aluminum_block": {
+            "textures": "textures/blocks/metal_block/aluminum_block"
+        },
+        "skybluetech:alumite_block": {
+            "textures": "textures/blocks/metal_block/alumite_block"
+        },
+        "skybluetech:enhanced_alloy_block": {
+            "textures": "textures/blocks/metal_block/enhanced_alloy_block"
+        },
+        "skybluetech:light_skyblue_block": {
+            "textures": "textures/blocks/metal_block/light_skyblue_block"
+        },
+        "skybluetech:refined_iron_block": {
+            "textures": "textures/blocks/metal_block/refined_iron_block"
+        },
+        "skybluetech:soldering_block": {
+            "textures": "textures/blocks/metal_block/soldering_block"
+        },
+        "skybluetech:superconduct_block": {
+            "textures": "textures/blocks/metal_block/superconduct_block"
+        },
+        "skybluetech:titanium_block": {
+            "textures": "textures/blocks/metal_block/titanium_block"
+        },
         "skybluetech:deactivation_redstone_block": {
             "textures": "textures/blocks/deactivation_redstone_block"
         },

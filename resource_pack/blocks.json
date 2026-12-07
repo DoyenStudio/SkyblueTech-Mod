@@ -884,6 +884,42 @@
         "client_entity": {},
         "textures": "skybluetech:creative_power_acceptor"
     },
+    "skybluetech:cupronickel_block": {
+        "sound": "copper",
+        "textures": "skybluetech:cupronickel_block"
+    },
+    "skybluetech:aluminum_block": {
+        "sound": "iron",
+        "textures": "skybluetech:aluminum_block"
+    },
+    "skybluetech:alumite_block": {
+        "sound": "iron",
+        "textures": "skybluetech:alumite_block"
+    },
+    "skybluetech:enhanced_alloy_block": {
+        "sound": "iron",
+        "textures": "skybluetech:enhanced_alloy_block"
+    },
+    "skybluetech:light_skyblue_block": {
+        "sound": "iron",
+        "textures": "skybluetech:light_skyblue_block"
+    },
+    "skybluetech:refined_iron_block": {
+        "sound": "iron",
+        "textures": "skybluetech:refined_iron_block"
+    },
+    "skybluetech:soldering_block": {
+        "sound": "iron",
+        "textures": "skybluetech:soldering_block"
+    },
+    "skybluetech:superconduct_block": {
+        "sound": "iron",
+        "textures": "skybluetech:superconduct_block"
+    },
+    "skybluetech:titanium_block": {
+        "sound": "iron",
+        "textures": "skybluetech:titanium_block"
+    },
     "skybluetech:deactivation_redstone_block": {
         "sound": "stone",
         "textures": "skybluetech:deactivation_redstone_block"

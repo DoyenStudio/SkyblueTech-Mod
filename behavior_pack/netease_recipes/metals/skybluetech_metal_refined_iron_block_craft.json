@@ -1,0 +1,26 @@
+{
+    "format_version": "1.20.10",
+    "minecraft:recipe_shaped": {
+        "description": {
+            "identifier": "skybluetech:refined_iron_block_craft"
+        },
+        "key": {
+            "A": {
+                "tag": "common:refined_iron_ingot"
+            }
+        },
+        "pattern": [
+            "AAA",
+            "AAA",
+            "AAA"
+        ],
+        "result": {
+            "count": 1,
+            "data": 0,
+            "item": "skybluetech:refined_iron_block"
+        },
+        "tags": [
+            "crafting_table"
+        ]
+    }
+}

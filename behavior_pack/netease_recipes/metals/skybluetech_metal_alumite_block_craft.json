@@ -1,0 +1,26 @@
+{
+    "format_version": "1.20.10",
+    "minecraft:recipe_shaped": {
+        "description": {
+            "identifier": "skybluetech:alumite_block_craft"
+        },
+        "key": {
+            "A": {
+                "tag": "common:alumite_ingot"
+            }
+        },
+        "pattern": [
+            "AAA",
+            "AAA",
+            "AAA"
+        ],
+        "result": {
+            "count": 1,
+            "data": 0,
+            "item": "skybluetech:alumite_block"
+        },
+        "tags": [
+            "crafting_table"
+        ]
+    }
+}

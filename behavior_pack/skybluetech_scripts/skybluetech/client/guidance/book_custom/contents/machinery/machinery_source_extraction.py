@@ -7,6 +7,7 @@ from skybluetech_scripts.skybluetech.common.machinery_def.bedrock_lava_drill imp
 from skybluetech_scripts.skybluetech.common.machinery_def.seawater_pump import (
     STRUCTURE_PALETTE as SEAWATER_RESERVOIR_SP,
 )
+from skybluetech_scripts.skybluetech.common.mini_jei import CategoryType
 
 from ...define import (
     MachineryWorkstationRecipePage,
@@ -97,7 +98,12 @@ mini_miner = PageGroup(
     [
         TextPage(
             UnfinishedItemName(id_enum.Machinery.MINI_MINER),
-            '迷你采矿机是最简单的<text color="§3" t="采矿机">， 不需要搭建多方块结构， 只需要输入能量和润滑油即可开始采矿。\n\n它可以对下方 <text color="§9" t="16x64x16"> 的范围进行采矿。 对应地， 它无法进行更高级的采矿设置， 如接受时运或精准采集设置。',
+            '迷你采矿机是最简单的<text color="§3" t="采矿机">， 不需要搭建多方块结构， 只需要输入能量和<link id="oil" text="润滑油">即可开始采矿。\n\n它可以对下方 <text color="§9" t="16x64x16"> 的范围进行采矿。 对应地， 它无法进行更高级的采矿设置， 如接受时运或精准采集设置。',
+            hyperlink_cbs={
+                "oil": lambda _: CheckRecipe(
+                    id_enum.CommonOil.LUBRICANT, CategoryType.FLUID
+                )
+            },
         ),
         TextPage(
             "",

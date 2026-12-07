@@ -95,24 +95,23 @@ class Forester(UpgradeControl, GUIControl):
         if not ok:
             return False
         dxz = self._get_dxz()
-        item_uqids = CF.CreateEntityComponent("").GetEntitiesBySelector("@e[type=item,x=%d,y=%d,z=%d,dx=%d,dy=%d,dz=%d]"
-            % (
-                self.x - dxz,
-                self.y + Y_OFFSET,
-                self.z - dxz,
-                dxz * 2 + 1,
-                self._get_dy(),
-                dxz * 2 + 1,
-            ))
+        entity_ids = (
+            CF.CreateGame(LEVEL_ID).GetEntitiesInSquareArea(
+                None,
+                (self.x - dxz, self.y + Y_OFFSET, self.z - dxz),
+                (self.x + dxz + 1, self.y + Y_OFFSET + self._get_dy() + 1, self.z + dxz + 1),
+                self.dim,
+            )
+            or []
+        )
         items = []
-        for item_uqid in item_uqids:
-            raw_item = CF.CreateItem(LEVEL_ID).GetDroppedItem(item_uqid, True)
-            items.append(Item.from_dict(raw_item) if raw_item is not None else None)
-        for item_uqid in item_uqids:
-            GetServer().DestroyEntity(item_uqid)
-        for item in items:
-            if item is None:
+        for entity_id in entity_ids:
+            raw_item = CF.CreateItem(LEVEL_ID).GetDroppedItem(entity_id, True)
+            if raw_item is None:
                 continue
+            items.append(Item.from_dict(raw_item))
+            GetServer().DestroyEntity(entity_id)
+        for item in items:
             item_rest = self.OutputItem(item)
             if item_rest is not None:
                 GetServer().CreateEngineItemEntity(

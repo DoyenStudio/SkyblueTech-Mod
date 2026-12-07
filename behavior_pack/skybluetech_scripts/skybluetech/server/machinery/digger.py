@@ -144,17 +144,26 @@ class Digger(WorkRenderer, UpgradeControl, GUIControl):
         self.collect()
 
     def collect(self):
-        item_uqids = CF.CreateEntityComponent("").GetEntitiesBySelector("@e[type=item,x=%d,y=%d,z=%d,r=1.5]"
-            % (self.x + self.dx, self.y + self.dy, self.z + self.dz))
+        bx = self.x + self.dx
+        by = self.y + self.dy
+        bz = self.z + self.dz
+        entity_ids = (
+            CF.CreateGame(LEVEL_ID).GetEntitiesInSquareArea(
+                None,
+                (bx, by, bz),
+                (bx + 1, by + 1, bz + 1),
+                self.dim,
+            )
+            or []
+        )
         items = []
-        for item_uqid in item_uqids:
-            raw_item = CF.CreateItem(LEVEL_ID).GetDroppedItem(item_uqid, True)
-            items.append(Item.from_dict(raw_item) if raw_item is not None else None)
-        for item_uqid in item_uqids:
-            GetServer().DestroyEntity(item_uqid)
-        for item in items:
-            if item is None:
+        for entity_id in entity_ids:
+            raw_item = CF.CreateItem(LEVEL_ID).GetDroppedItem(entity_id, True)
+            if raw_item is None:
                 continue
+            items.append(Item.from_dict(raw_item))
+            GetServer().DestroyEntity(entity_id)
+        for item in items:
             item_rest = self.OutputItem(item)
             if item_rest is not None:
                 GetServer().CreateEngineItemEntity(

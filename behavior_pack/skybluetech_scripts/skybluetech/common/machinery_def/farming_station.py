@@ -55,16 +55,6 @@ def isAgeCropRiped(block_name, block_states):
     return block_states.get("age") == AGE_CROP_MAX_AGE[block_name]
 
 
-def isArrisCrop(block_id, block_states):
-    # type: (str, dict) -> bool
-    return block_id[-7:-1] == "_stage"
-
-
-def isArrisCropRiped(block_id, block_states):
-    # type: (str, dict) -> bool
-    return block_id.endswith("_stage7")
-
-
 def isBlockCrop(block_name):
     # type: (str) -> bool
     return block_name in FULL_BLOCK_CROPS

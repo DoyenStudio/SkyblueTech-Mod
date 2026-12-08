@@ -80,11 +80,11 @@
                 "panel_bg": {
                     "type": "image",
                     "offset": [
-                        46,
+                        42,
                         17
                     ],
                     "size": [
-                        123,
+                        126,
                         54
                     ],
                     "layer": 1,
@@ -125,7 +125,7 @@
                     "anchor_from": "top_left",
                     "anchor_to": "top_left",
                     "offset": [
-                        25,
+                        24,
                         71
                     ]
                 }

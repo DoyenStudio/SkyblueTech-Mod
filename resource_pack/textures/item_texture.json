@@ -388,6 +388,9 @@
         "skybluetech:distilled_water_bucket": {
             "textures": "textures/items/buckets/distilled_water_bucket"
         },
+        "skybluetech:drill_top_hardened": {
+            "textures": "textures/items/drill_top_hardened"
+        },
         "skybluetech:drill_top_steel": {
             "textures": "textures/items/drill_top_steel"
         },

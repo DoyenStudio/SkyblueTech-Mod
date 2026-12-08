@@ -1,9 +1,9 @@
 # coding=utf-8
-from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
-from skybluetech_scripts.tooldelta.internal import GetServer
-from skybluetech_scripts.tooldelta.define.block import BlockBasicInfo
 from skybluetech_scripts.tooldelta.define import Item
+from skybluetech_scripts.tooldelta.define.block import BlockBasicInfo
 from skybluetech_scripts.tooldelta.events.server import BlockNeighborChangedServerEvent
+from skybluetech_scripts.tooldelta.internal import GetServer
+from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
 
 from ...common.define import flags
 from ...common.define.id_enum import Machinery, Upgraders
@@ -12,14 +12,15 @@ from ...common.machinery_def.mini_miner import (
     K_DIGGING_POS,
     K_WORK_MODE,
     MAX_FLUID_VOLUME,
+    RUNNING_POWER,
     USE_FLUID,
     VOLUME_COST_ONCE,
     WorkMode,
 )
 from .basic import (
     BaseSpeedControl,
-    MultiFluidContainer,
     GUIControl,
+    MultiFluidContainer,
     UpgradeControl,
 )
 from .core import RegisterMachine
@@ -45,7 +46,7 @@ class MiniMiner(UpgradeControl, GUIControl, MultiFluidContainer):
     fluid_io_fix_mode = 0
     fluid_io_mode = (0, 0, 0, 0, 0, 0)
     item_output_slots = (0, 1, 2, 3, 4, 5, 6, 7)
-    running_power = 200
+    running_power = RUNNING_POWER
     upgrade_slot_start = 8
     allow_upgraders = frozenset({Upgraders.GENERIC_AUTO_EJECTION})
     origin_process_ticks = 20

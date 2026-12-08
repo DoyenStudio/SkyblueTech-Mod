@@ -1,0 +1,16 @@
+{
+    "node_ID": "skybluetech:craft_effluent_outfall",
+    "parent_node": "skybluetech:craft_pipe",
+    "title": "下水道",
+    "unfinished_icon": "textures/icon/effluent_outfall_icon",
+    "finished_icon": "textures/icon/effluent_outfall_icon",
+    "goal_details": {
+        "item_dict": {
+            "newItemName": "skybluetech:effluent_outfall"
+        },
+        "goal_type": "default_get"
+    },
+    "goal_number": 1,
+    "depend_parent": true,
+    "node_description": "制造一个废液排放口， 将其浸没在大面积水体中， 处理化工反应产生的部分废液。\n\n§8§o喂， 我说， 你这偷排废水也太明显了吧？"
+}

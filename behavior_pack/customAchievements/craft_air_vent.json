@@ -1,0 +1,16 @@
+{
+    "node_ID": "skybluetech:craft_air_vent",
+    "parent_node": "skybluetech:craft_pipe",
+    "title": "通风管道",
+    "unfinished_icon": "textures/icon/air_vent_icon",
+    "finished_icon": "textures/icon/air_vent_icon",
+    "goal_details": {
+        "item_dict": {
+            "newItemName": "skybluetech:air_vent"
+        },
+        "goal_type": "default_get"
+    },
+    "goal_number": 1,
+    "depend_parent": true,
+    "node_description": "制造一个排气口， 将流体管道接入其底座面， 把反应产生的副产物气体排放到环境中。\n\n§8§o保持橱窗通风！\n你们一点不做废气处理的吗？"
+}

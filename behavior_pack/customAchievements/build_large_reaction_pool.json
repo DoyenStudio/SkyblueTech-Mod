@@ -1,0 +1,10 @@
+{
+    "node_ID": "skybluetech:build_large_reaction_pool",
+    "parent_node": "skybluetech:craft_small_chemical_reactor",
+    "title": "大乱炖",
+    "unfinished_icon": "textures/blocks/multi_block_structure/large_reaction_pool/controller_front",
+    "finished_icon": "textures/blocks/multi_block_structure/large_reaction_pool/controller_front_active",
+    "goal_number": 1,
+    "depend_parent": true,
+    "node_description": "搭建一座完整的大型反应池多方块结构， 进行更复杂的多路化工反应与矿物浸出。\n\n§8§o这是不是可以拿来全自动煲大锅靓汤？"
+}

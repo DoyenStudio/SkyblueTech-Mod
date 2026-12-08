@@ -1,0 +1,10 @@
+{
+    "node_ID": "skybluetech:build_distillation_column",
+    "parent_node": "skybluetech:craft_pipe",
+    "title": "高效蒸馏",
+    "unfinished_icon": "textures/blocks/multi_block_structure/distillation_column/controller",
+    "finished_icon": "textures/blocks/multi_block_structure/distillation_column/controller",
+    "goal_number": 1,
+    "depend_parent": true,
+    "node_description": "搭建一座完整的蒸馏塔多方块结构， 利用热能对液体进行高效多馏分蒸馏。\n\n§8§o就是你们！ 蒸馏了我们蒸馏塔蒸酒的技术！"
+}

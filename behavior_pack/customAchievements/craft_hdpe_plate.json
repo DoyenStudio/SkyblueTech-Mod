@@ -1,0 +1,16 @@
+{
+    "node_ID": "skybluetech:craft_hdpe_plate",
+    "parent_node": "skybluetech:build_distillation_column",
+    "title": "塑料爱情",
+    "unfinished_icon": "textures/items/plates/hdpe_plate",
+    "finished_icon": "textures/items/plates/hdpe_plate",
+    "goal_details": {
+        "item_dict": {
+            "newItemName": "skybluetech:hdpe_plate"
+        },
+        "goal_type": "default_get"
+    },
+    "goal_number": 1,
+    "depend_parent": true,
+    "node_description": "合成聚乙烯板， 它是制造化工流体管道与耐腐蚀化工设备的关键高分子材料。\n\n§8§o从石化气到高密度聚乙烯， 现代化工的真正起点。"
+}

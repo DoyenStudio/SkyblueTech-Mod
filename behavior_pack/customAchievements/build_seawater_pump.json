@@ -1,0 +1,10 @@
+{
+    "node_ID": "skybluetech:build_seawater_pump",
+    "parent_node": "skybluetech:craft_pump",
+    "title": "海之盐",
+    "unfinished_icon": "textures/blocks/multi_block_structure/seawater_reservoir/pump_top",
+    "finished_icon": "textures/blocks/multi_block_structure/seawater_reservoir/pump_top",
+    "goal_number": 1,
+    "depend_parent": true,
+    "node_description": "在宽阔海域的水底搭建一座海水泵多方块结构并接入供电， 抽取淡盐水或原海水。\n\n§8§o————海是大大的！ 海是蓝蓝的！\n————海的味道， 喝了就知道！\n————呕呕呕呕呕呕...齁咸..."
+}

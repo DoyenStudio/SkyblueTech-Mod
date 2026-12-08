@@ -30,6 +30,9 @@ from skybluetech_scripts.skybluetech.server.machinery.basic import (
 )
 from skybluetech_scripts.skybluetech.server.machinery.core import RegisterMachine
 from skybluetech_scripts.skybluetech.server.machinery.interfaces import EnergyInputInterface
+from skybluetech_scripts.skybluetech.server.machinery.utils.achievement import (
+    BUILD_SEAWATER_PUMP,
+)
 
 
 EnergyInputInterface.AddExtraMachineId(SeawaterReservoir.IO_ENERGY)
@@ -150,6 +153,7 @@ class SeawaterPump(MultiblockPortBindings, OperationListener, GUIControl, MultiB
         self._unbind_ports()
         if ok:
             self._bind_ports(self.GetAllMachines(EnergyInputInterface, SeawaterReservoir.IO_ENERGY))
+            BUILD_SEAWATER_PUMP.finish(self.GetOwner())
 
 
 @SeawaterPump.ForOperation(SeawaterPumpModeRequest)

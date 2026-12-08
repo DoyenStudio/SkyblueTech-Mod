@@ -1,0 +1,16 @@
+{
+    "node_ID": "skybluetech:craft_small_chemical_reactor",
+    "parent_node": "skybluetech:craft_pipe",
+    "title": "大烧杯",
+    "unfinished_icon": "textures/blocks/machinery/small_chemical_reactor_front",
+    "finished_icon": "textures/blocks/machinery/small_chemical_reactor_front",
+    "goal_details": {
+        "item_dict": {
+            "newItemName": "skybluetech:small_chemical_reactor"
+        },
+        "goal_type": "default_get"
+    },
+    "goal_number": 1,
+    "depend_parent": true,
+    "node_description": "制造一台小型化学反应釜， 消耗能量进行基础化学反应。\n\n§8§o“变化是好事”。"
+}

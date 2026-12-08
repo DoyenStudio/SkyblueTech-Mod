@@ -1,0 +1,16 @@
+{
+    "node_ID": "skybluetech:craft_flotation_machine",
+    "parent_node": "skybluetech:craft_hdpe_plate",
+    "title": "矿浆池",
+    "unfinished_icon": "textures/blocks/machinery/flotation_machine_front",
+    "finished_icon": "textures/blocks/machinery/flotation_machine_front",
+    "goal_details": {
+        "item_dict": {
+            "newItemName": "skybluetech:flotation_machine"
+        },
+        "goal_type": "default_get"
+    },
+    "goal_number": 1,
+    "depend_parent": true,
+    "node_description": "制造一台浮选机， 对粗矿进行浮选富集， 产出预选矿料与滤饼以提升矿物产出。\n\n§8§o矿浆浮选槽， 不知多少粗心大意的工人冤魂聚集于此。"
+}

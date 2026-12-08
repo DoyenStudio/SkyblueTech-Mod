@@ -12,6 +12,7 @@ from .interfaces import (
     EnergyInputInterface, FluidInputInterface, FluidOutputInterface, HeatInputInterface,
     ItemInputInterface, ItemOutputInterface,
 )
+from .utils.achievement import BUILD_LARGE_REACTION_POOL
 
 FLUID_INPUTS = ((Pool.IO_FLUID_INPUT_1, 0), (Pool.IO_FLUID_INPUT_2, 1), (Pool.IO_FLUID_INPUT_3, 3))
 FLUID_OUTPUTS = ((Pool.IO_FLUID_OUTPUT_1, 2), (Pool.IO_FLUID_OUTPUT_2, 4))
@@ -115,6 +116,8 @@ class LargeReactionPool(
     def _on_structure_changed(self, ok):
         super(LargeReactionPool, self)._on_structure_changed(ok)
         self._update_surface()
+        if ok:
+            BUILD_LARGE_REACTION_POOL.finish(self.GetOwner())
 
     def transmit_materials(self):
         if self._io_busy or self._applying_recipe:

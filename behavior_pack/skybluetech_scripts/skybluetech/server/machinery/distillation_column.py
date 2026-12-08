@@ -20,6 +20,9 @@ from skybluetech_scripts.skybluetech.server.machinery.basic import (
     GUIControl, HeatCtrl, MultiBlockStructure, MultiFluidContainer, MultiblockPortBindings,
 )
 from skybluetech_scripts.skybluetech.server.machinery.core.pool import GetLoadedMachine
+from skybluetech_scripts.skybluetech.server.machinery.utils.achievement import (
+    BUILD_DISTILLATION_COLUMN,
+)
 
 
 FluidInputInterface.AddExtraMachineId(DistillationColumn.IO_FLUID1)
@@ -71,6 +74,8 @@ class DistillationColumnController(
     def _column_on_structure_changed(self, ok):
         self.disconnect_ios()
         self._column_on_sync()
+        if ok:
+            BUILD_DISTILLATION_COLUMN.finish(self.GetOwner())
 
     def _refresh_ios(self):
         if not self.StructureFinished():

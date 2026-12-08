@@ -40,7 +40,7 @@
                 "movable": false
             },
             "netease:custom_tips": {
-                "value": "\n§7消耗能量与润滑油，精准挖掘下方 §f33x64x33§7 范围内的矿石。\n§b物品管道从控制器顶面接入，线缆与润滑油管道从控制器侧面接入。"
+                "value": "\n§7消耗能量与润滑油， 精准挖掘下方 §f33x64x33§7 范围内的矿石。"
             },
             "netease:listen_block_remove": {
                 "value": true

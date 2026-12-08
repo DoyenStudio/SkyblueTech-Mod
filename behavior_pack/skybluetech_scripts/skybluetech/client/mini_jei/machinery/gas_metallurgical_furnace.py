@@ -12,7 +12,7 @@ class GasMetallurgicalFurnaceRecipeRenderer(MachineRecipeRenderer):
 
     def ProgressTip(self):
         return [self.recipe.title, "§7整批耗电：§f%d RF" % self.recipe.total_rf,
-                "§7原热耗已折算为电耗；整批投料与结算"]
+                "§7原热耗已折算为电耗"]
 
 
 GasMetallurgicalFurnaceRecipe.SetRenderer(GasMetallurgicalFurnaceRecipeRenderer)

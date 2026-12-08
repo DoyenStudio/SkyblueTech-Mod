@@ -37,7 +37,6 @@ from .fluid_avg_splitter import FluidAvgSplitter
 from .fluid_splitter import FluidSplitter
 from .gas_burning_generator import GasBurningGenerator
 from . import large_reaction_pool
-from . import gas_metallurgical_furnace_interfaces
 from . import gas_metallurgical_furnace
 from .geothermal_generator import GeoThermalGenerator
 from .hover_text_displayer import HoverTextDisplayer

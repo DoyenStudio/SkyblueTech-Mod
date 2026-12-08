@@ -14,6 +14,7 @@ from skybluetech_scripts.skybluetech.common.mini_jei.machinery import (
 from skybluetech_scripts.tooldelta.define import Item
 
 from .item_container import ItemContainer
+from .multi_block_structure import MultiBlockStructure
 from .multi_fluid_container import MultiFluidContainer
 from .processor_base import ProcessorBase
 from .slot_reads import SlotReads, accepts_slot_reads
@@ -62,6 +63,8 @@ class Processor(ProcessorBase):
         self.handler.SubscribeOnFluidSlotUpdate(self._processor_on_fluid_slot_update)
 
     def _processor_on_ticking(self, elapsed_ticks=1):
+        if isinstance(self, MultiBlockStructure) and not self.StructureFinished():
+            return
         # 堵塞中的机器也必须重检，才能在输出腾空后恢复；无更新时不读取槽位。
         if self._output_dirty and self.current_recipe is not None:
             self._check_output()

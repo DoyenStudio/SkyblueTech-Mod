@@ -13,7 +13,6 @@ STORE_RF_MAX = 64000
 FLUID_INPUT_SLOTS = (0, 1, 3)
 FLUID_OUTPUT_SLOTS = (2, 4)
 FLUID_SLOT_MAX_VOLUMES = dict.fromkeys(FLUID_INPUT_SLOTS + FLUID_OUTPUT_SLOTS, 8000)
-K_BATCH = "st:reaction_pool_batch"
 K_RECIPE_ID = "st:reaction_pool_recipe"
 K_SURFACE = "st:reaction_pool_surface"
 

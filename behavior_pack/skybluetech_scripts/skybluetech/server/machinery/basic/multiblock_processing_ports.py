@@ -1,5 +1,6 @@
 # coding=utf-8
 from .multiblock_port_bindings import MultiblockPortBindings
+from .slot_reads import accepts_slot_reads
 from ..core.pool import GetLoadedMachine
 from ..interfaces import (
     FluidInputInterface, FluidOutputInterface,
@@ -13,17 +14,31 @@ class MultiblockProcessingPorts(MultiblockPortBindings):
     # 独占模式只操作仍属本机的已加载接口；冷却仓沿用成型时取得的接口列表。
     exclusive_ports = True
 
-    def _init_ios(self, refresh_on_sync=True):
+    def _init_ios(self, refresh_on_sync=True, refresh_interval=None):
         self._ios = {}
         self._io_busy = False
-        self._io_refresh_ticks = 0
         self.handler.SubscribeOnSlotUpdate(self._on_material_item_update)
         self.handler.SubscribeOnFluidSlotUpdate(self._on_material_fluid_update)
         self.handler.SubscribeOnStructureChanged(self._on_structure_changed)
         self.handler.SubscribeOnUnload(self._disconnect_ios)
         if refresh_on_sync:
             self.handler.SubscribeOnSync(self._refresh_io_bindings)
+        if refresh_interval is None and self.exclusive_ports:
+            refresh_interval = 20
+        if refresh_interval:
+            self.handler.SubscribeOnPeriodicTicking(
+                self._refresh_io_bindings, refresh_interval
+            )
         self._refresh_io_bindings()
+
+    @accepts_slot_reads
+    def finish_recipe(self, recipe, slot_reads=None):
+        ok = super(MultiblockProcessingPorts, self).finish_recipe(
+            recipe, slot_reads=slot_reads
+        )
+        if ok is not False:
+            self.transmit_materials()
+        return ok
 
     def _on_structure_changed(self, ok):
         self._disconnect_ios()

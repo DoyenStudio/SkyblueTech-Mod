@@ -1,10 +1,12 @@
 # coding=utf-8
+from math import ceil
+
 from ...common.define import flags
 from ...common.define.id_enum import Acid, Gas, LargeReactionPool as Pool
 from ...common.machinery_def import large_reaction_pool as definition
-from ...common.mini_jei.machinery.large_reaction_pool import LargeReactionPoolRecipe
-from .basic import HeatCtrl
-from .basic.multiblock_batch_processor import MultiblockBatchProcessor
+from .basic import HeatCtrl, MultiBlockStructure, MultiFluidContainer, Processor
+from .basic.multiblock_processing_ports import MultiblockProcessingPorts
+from .basic.slot_reads import accepts_slot_reads
 from .core import RegisterMachine
 from .interfaces import (
     EnergyInputInterface, FluidInputInterface, FluidOutputInterface, HeatInputInterface,
@@ -20,13 +22,15 @@ PORTS = (
 for port_id, interface in PORTS:
     interface.AddExtraMachineId(port_id)
 
-# 整数千分之一 tick 是持久化进度，慢速与读档都用累计进度差结算。
-UNITS_PER_TICK = 1000
-K_WORK = "st:reaction_pool_work"
-
 
 @RegisterMachine
-class LargeReactionPool(MultiblockBatchProcessor, HeatCtrl):
+class LargeReactionPool(
+    MultiblockProcessingPorts,
+    Processor,
+    MultiFluidContainer,
+    MultiBlockStructure,
+    HeatCtrl,
+):
     block_name = Pool.CONTROLLER
     structure_palette = definition.STRUCTURE_PALETTE
     functional_block_ids = frozenset([p for p, _ in PORTS] + [Pool.WINDOW])
@@ -35,12 +39,6 @@ class LargeReactionPool(MultiblockBatchProcessor, HeatCtrl):
     fluid_outputs_by_port = FLUID_OUTPUTS
     item_input_port = Pool.IO_ITEM_INPUT
     item_output_port = Pool.IO_ITEM_OUTPUT
-    batch_key = definition.K_BATCH
-    recipe_id_key = definition.K_RECIPE_ID
-    batch_recipe_type = LargeReactionPoolRecipe
-    work_units_per_tick = UNITS_PER_TICK
-    work_key = K_WORK
-    refresh_ports_on_sync = False
     recipes = definition.recipes
     process_item = process_fluid = True
     item_input_slots = (0,)
@@ -60,32 +58,54 @@ class LargeReactionPool(MultiblockBatchProcessor, HeatCtrl):
     def __init__(self, dim, x, y, z, block_entity_data):
         self._surface = object()
         super(LargeReactionPool, self).__init__(dim, x, y, z, block_entity_data)
+        self._init_ios(refresh_on_sync=False)
 
-    def recheck_recipe(self):
-        if self._batch is None and not self._applying_recipe:
+    @accepts_slot_reads
+    def get_recipe(self, slot_reads=None):
+        idx, recipe = super(LargeReactionPool, self).get_recipe(slot_reads=slot_reads)
+        recipe_id = recipe.recipe_id if recipe else ""
+        if self.bdata[definition.K_RECIPE_ID] != recipe_id:
+            self.bdata[definition.K_RECIPE_ID] = recipe_id
+        return idx, recipe
+
+    def _processor_on_ticking(self):
+        if not self.StructureFinished():
+            return
+        recipe = self.current_recipe
+        if recipe is None:
             self.UnsetDeactiveFlag(flags.DEACTIVE_FLAG_HEAT_LACK)
-        super(LargeReactionPool, self).recheck_recipe()
+            return
+        cold = bool(recipe.heat_cost and self.kelvin < recipe.min_temperature)
+        self.UpdateDeactiveFlag(flags.DEACTIVE_FLAG_HEAT_LACK, cold)
+        if not cold:
+            if recipe.heat_cost:
+                factor = min(
+                    1.0,
+                    (self.kelvin - recipe.min_temperature)
+                    / float(recipe.fit_temperature - recipe.min_temperature),
+                )
+                # 二进制小数可在方块存档中精确保存，临界温度从最小一步起步。
+                step = max(1, int(256 * factor)) / 256.0
+            else:
+                step = 1.0
+            self._step = min(self.ticks_left, step)
+            done = recipe.tick_duration - self.ticks_left
+            self._charge = int(
+                ceil((done + self._step) * recipe.power_cost)
+                - ceil(done * recipe.power_cost)
+            )
+            self.UpdateDeactiveFlag(
+                flags.DEACTIVE_FLAG_POWER_LACK, self.store_rf < self._charge
+            )
+        Processor._processor_on_ticking(self)
 
-    def _step_units(self, recipe):
-        if not recipe.heat_cost:
-            return UNITS_PER_TICK
-        if self.kelvin < recipe.min_temperature:
-            return 0
-        factor = (self.kelvin - recipe.min_temperature) / float(recipe.fit_temperature - recipe.min_temperature)
-        return max(1, min(UNITS_PER_TICK, int(UNITS_PER_TICK * factor)))
-
-    def _batch_step_and_cost(self, recipe, remaining):
-        step = min(remaining, self._step_units(recipe))
-        self.UpdateDeactiveFlag(flags.DEACTIVE_FLAG_HEAT_LACK, step == 0 and remaining > 0)
-        # 累计向上取整的差值保证整批电费与配方表相同。
-        charge = ((self._work + step) * recipe.power_cost + UNITS_PER_TICK - 1) // UNITS_PER_TICK
-        charge -= (self._work * recipe.power_cost + UNITS_PER_TICK - 1) // UNITS_PER_TICK
-        return step, charge
-
-    def _advance_work(self, recipe, step):
+    def ProcessOnce(self):
+        recipe = self.current_recipe
+        self.ReducePower(self._charge, bypass_upgraders=True)
         if recipe.heat_cost:
-            self.heat_value -= recipe.heat_cost * step / float(recipe.tick_duration * UNITS_PER_TICK)
-        super(LargeReactionPool, self)._advance_work(recipe, step)
+            self.heat_value -= recipe.heat_cost * self._step / recipe.tick_duration
+        self.ticks_left -= self._step
+        return self.ticks_left <= 0
 
     def _refresh_io_bindings(self):
         super(LargeReactionPool, self)._refresh_io_bindings()

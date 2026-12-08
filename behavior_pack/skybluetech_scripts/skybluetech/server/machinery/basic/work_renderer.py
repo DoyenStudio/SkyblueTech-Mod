@@ -17,7 +17,7 @@ class WorkRenderer(BaseMachine):
 
     def __init__(self, dim, x, y, z, block_entity_data):
         super(WorkRenderer, self).__init__(dim, x, y, z, block_entity_data)
-        self._last_work_status = False
+        self._last_work_status = None
         self.handler.SubscribeOnDeactiveFlagsChanged(self._update_work_status)
 
 
@@ -29,7 +29,11 @@ class WorkRenderer(BaseMachine):
         if active != self._last_work_status:
             block_state_comp = CF.CreateBlockState(LEVEL_ID)
             block_states = block_state_comp.GetBlockStates((self.x, self.y, self.z), self.dim)
-            if block_states is not None:
+            if (
+                block_states is not None
+                and "skybluetech:active" in block_states
+                and block_states["skybluetech:active"] != active
+            ):
                 block_states.update({"skybluetech:active": active})
                 block_state_comp.SetBlockStates((self.x, self.y, self.z), block_states, self.dim)
             self._last_work_status = active

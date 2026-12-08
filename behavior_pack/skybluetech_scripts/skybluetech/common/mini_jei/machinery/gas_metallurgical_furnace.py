@@ -16,12 +16,6 @@ class GasMetallurgicalFurnaceRecipe(MachineRecipe):
             tick_duration=tick_duration,
         )
 
-    def tick_cost(self, elapsed):
-        # 累计向上取整的差额，TI9 的 133/134 RF 交替扣费仍恰好合计 20,000 RF。
-        duration = self.tick_duration
-        return ((self.total_rf * (elapsed + 1) + duration - 1) // duration
-                - (self.total_rf * elapsed + duration - 1) // duration)
-
     def Marshal(self):
         data = MachineRecipe.Marshal(self)
         data.update(recipe_id=self.recipe_id, title=self.title, total_rf=self.total_rf)

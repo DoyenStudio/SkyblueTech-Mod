@@ -14,7 +14,6 @@ LIQUID_INPUT = 2
 GAS_OUTPUT = 3
 LIQUID_OUTPUT = 4
 FLUID_SLOT_MAX_VOLUMES = {0: 8000, 1: 8000, 2: 8000, 3: 16000, 4: 8000}
-K_BATCH = "st:gas_furnace_batch"
 K_RECIPE_ID = "st:gas_furnace_recipe"
 K_TEMPLATE_READY = "st:gas_furnace_template_ready"
 
@@ -211,7 +210,7 @@ recipes = RecipesCollection(
     batch(
         "ti9",
         "钛料氯化与尾气氧化",
-        150,
+        160,
         heat=2000,
         item_in=Input(ids.Mixtures.TITANIUM_CHLORINATION),
         gas_in=Input(fluids.CommonGas.CHLORINE, 200),

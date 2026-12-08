@@ -21,6 +21,11 @@ class ForesterUtils:
         return block_id.strip("s").endswith("leave")
 
     @staticmethod
+    def IsBeeNest(block_id):
+        # type: (str) -> bool
+        return block_id == "minecraft:bee_nest"
+
+    @staticmethod
     def GetSaplingId(log_block_id):
         # type: (str) -> str
         # TODO: 很简陋的获取树木对应树苗的方法。

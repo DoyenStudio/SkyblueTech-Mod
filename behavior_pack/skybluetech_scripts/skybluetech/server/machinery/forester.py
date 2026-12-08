@@ -30,6 +30,14 @@ ALL_NEIGHBOUR_BLOCKS_ENUM = [
     for dz in (-1, 0, 1)
     if (dx, dy, dz) != (0, 0, 0)
 ]
+DIRECT_NEIGHBOUR_BLOCKS_ENUM = (
+    (1, 0, 0),
+    (-1, 0, 0),
+    (0, 1, 0),
+    (0, -1, 0),
+    (0, 0, 1),
+    (0, 0, -1),
+)
 
 
 @RegisterMachine
@@ -122,7 +130,7 @@ class Forester(UpgradeControl, GUIControl):
         return True
 
     def collect_tree(self):
-        main_log_block, logs, leaves = forester_bfs(
+        main_log_block, logs, leaves, bee_nests = forester_bfs(
             self.dim,
             self.x,
             self.y + Y_OFFSET,
@@ -130,7 +138,7 @@ class Forester(UpgradeControl, GUIControl):
             self._get_dxz(),
             self._get_dy(),
             self._get_dxz(),
-            )
+        )
         sapling_id = ForesterUtils.GetSaplingId(main_log_block)
         if len(logs) + len(leaves) < 10:
             return False
@@ -151,6 +159,17 @@ class Forester(UpgradeControl, GUIControl):
                     0,
                     dimensionId=self.dim,
                 )
+            if bee_nests:
+                for dx, dy, dz in DIRECT_NEIGHBOUR_BLOCKS_ENUM:
+                    bee_pos = (x + dx, y + dy, z + dz)
+                    if bee_pos in bee_nests:
+                        bee_nests.discard(bee_pos)
+                        CF.CreateBlockInfo(LEVEL_ID).SetBlockNew(
+                            bee_pos,
+                            {"name": "minecraft:air", "aux": 0},
+                            1,
+                            dimensionId=self.dim,
+                        )
         for x, y, z in leaves:
             CF.CreateBlockInfo(LEVEL_ID).SetBlockNew(
                 (x, y, z),
@@ -169,10 +188,11 @@ class Forester(UpgradeControl, GUIControl):
 
 
 def forester_bfs(dim, _x, _y, _z, rx, ry, rz):
-    # type: (int, int, int, int, int, int, int) -> tuple[str, set[tuple[int, int, int]], set[tuple[int, int, int]]]
+    # type: (int, int, int, int, int, int, int) -> tuple[str, set[tuple[int, int, int]], set[tuple[int, int, int]], set[tuple[int, int, int]]]
     walked = set()  # type: set[tuple[int, int, int]]
     found_logs = set()  # type: set[tuple[int, int, int]]
     found_leaves = set()  # type: set[tuple[int, int, int]]
+    candidate_bee_nests = set()  # type: set[tuple[int, int, int]]
     remainings = deque(
         (_x + i, _y + 1, _z + j)
         for i in range(-SEED_RADIUS, SEED_RADIUS + 1)
@@ -207,7 +227,16 @@ def forester_bfs(dim, _x, _y, _z, rx, ry, rz):
                     main_log_block = block_id
             elif ForesterUtils.IsLeave(block_id):
                 found_leaves.add(next_pos)
+            elif ForesterUtils.IsBeeNest(block_id):
+                candidate_bee_nests.add(next_pos)
+                continue
             else:
                 continue
             remainings.append(next_pos)
-    return main_log_block, found_logs, found_leaves
+    found_bee_nests = set()  # type: set[tuple[int, int, int]]
+    for bx, by, bz in candidate_bee_nests:
+        for dx, dy, dz in DIRECT_NEIGHBOUR_BLOCKS_ENUM:
+            if (bx + dx, by + dy, bz + dz) in found_logs:
+                found_bee_nests.add((bx, by, bz))
+                break
+    return main_log_block, found_logs, found_leaves, found_bee_nests

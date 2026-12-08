@@ -79,7 +79,7 @@ from stdb_scripts.stdb.server import counter
 tile.stdb:counter.name=点击计数器
 ```
 
-本例不需要 UI、配方、MiniJEI 渲染器或能源标签。若要按 tick 工作，把 `netease:block_entity` 改为 `{"tick": true}` 并订阅 `SubscribeOnTicking`；不要给每台实例注册一份全局引擎 tick 监听器。
+本例不需要 UI、配方、MiniJEI 渲染器或能源标签。若要按 tick 工作，推荐在机器类上设置 `use_global_tick = True`、保持 `netease:block_entity` 为 `{}` 或 `{"tick": false}`，并按需订阅 `SubscribeOnSlowTicking` / `SubscribeOnPeriodicTicking`（仅确需逐刻逻辑时用 `SubscribeOnTicking`），详见[低性能模式（SlowTicking）与全局 Tick 兼容](08-slow-ticking.md)；只有 `use_global_tick = False` 的旧式机器才需要把 `netease:block_entity` 设为 `{"tick": true}`。不要给每台实例注册一份全局引擎 tick 监听器。
 
 ## 验收
 

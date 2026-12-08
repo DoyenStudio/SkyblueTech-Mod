@@ -29,6 +29,7 @@
 - [工业离心机与加工配方](reference/industrial_centrifuge.md)
 - [浮选机规格与验收](reference/flotation_machine.md)
 - [机器事件与生命周期](reference/lifecycle.md)
+- [低性能模式（SlowTicking）与全局 Tick 兼容](tutorials/08-slow-ticking.md)
 - [管线注册与运行中更新](reference/transmitters.md)
 - [通用 RF 能源端点](reference/energy.md)
 - [物品管道 radium 联动与验收](tutorials/07-radium-items.md)

@@ -120,6 +120,8 @@ class STDBFuelGenerator(m.GeneratorProcessor):
 
 需要特殊加工速率时覆写 `ProcessOnce()`：它每 tick 最多调用一次，更新 `ticks_left` 并返回是否可以结算，不要提前重置下一批进度。需要特殊结算时覆写 `run_once()`，必须返回成功与否；失败时基类重新检查配方，同配方保留完成进度，后续重试不再消耗加工电量。普通配方机器无需覆写 `_processor_on_ticking`。
 
+`Processor` 与 `GeneratorProcessor` 均默认启用全局模拟 tick（`use_global_tick = True`）：子类未覆写 `_processor_on_ticking` / `ProcessOnce`（或 `_generator_processor_on_ticking`）时自动订阅 `SubscribeOnSlowTicking` 以兼容低性能模式，方块 JSON 保持 `"netease:block_entity": {"tick": false}` 即可；覆写上述方法时会自动退回逐刻 `SubscribeOnTicking`。详见[低性能模式（SlowTicking）兼容指南](08-slow-ticking.md)。
+
 ## 行为包 JSON
 
 下面是 `netease_blocks/stdb_grinder.json` 的完整最小定义。给另两个机器建立独立文件，按其后的替换表修改；未列出的字段保持一致。
@@ -140,7 +142,7 @@ class STDBFuelGenerator(m.GeneratorProcessor):
       }
     },
     "components": {
-      "netease:block_entity": {"tick": true},
+      "netease:block_entity": {"tick": false},
       "netease:listen_block_remove": {"value": true},
       "netease:block_container": {
         "container_size": 6,

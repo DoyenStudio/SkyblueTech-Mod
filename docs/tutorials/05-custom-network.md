@@ -125,7 +125,7 @@ class STDBPressurePump(m.BaseClicker, m.MultiFluidContainer, m.PowerControl):
         pump_connected_networks(self)
 ```
 
-泵缓存通过桶或普通流体管道补充。示例使用同一槽进出，不实现从下方机器主动抽液。普通管道的输入/提取面需要自己配置，避免普通管道从泵重新抽走液体。
+泵缓存通过桶或普通流体管道补充。示例使用同一槽进出，不实现从下方机器主动抽液。普通管道的输入/提取面需要自己配置，避免普通管道从泵重新抽走液体。本最小示例沿用方块实体 tick；实际项目建议给泵设置 `use_global_tick = True`、将方块 JSON 改为 `"netease:block_entity": {"tick": false}` 并参考[低性能模式（SlowTicking）与全局 Tick 兼容](08-slow-ticking.md)接入低频调度。
 
 把以下导入加入服务端初始化链：
 

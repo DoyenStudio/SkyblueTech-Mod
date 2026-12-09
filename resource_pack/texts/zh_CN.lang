@@ -339,7 +339,6 @@ tile.skybluetech:tank_invar.name=殷钢流体储罐
 tile.skybluetech:tank_platinum.name=铂制流体储罐
 tile.skybluetech:tank_steel.name=钢制流体储罐
 tile.skybluetech:thermal_generator.name=火力发电机
-tile.skybluetech:thermoelectric_generator.name=温差发电机
 tile.skybluetech:tin_block.name=锡块
 tile.skybluetech:tin_ore.name=锡矿石
 tile.skybluetech:titanium_ore.name=钛矿石

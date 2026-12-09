@@ -1413,12 +1413,6 @@
         "skybluetech:thermal_generator_front_active": {
             "textures": "textures/blocks/machinery/flipbook_textures/thermal_generator_front_active"
         },
-        "skybluetech:thermoelectric_generator_side": {
-            "textures": "textures/blocks/machinery/thermoelectric_generator_side"
-        },
-        "skybluetech:thermoelectric_generator_upside": {
-            "textures": "textures/blocks/machinery/thermoelectric_generator_upside"
-        },
         "skybluetech:tin_block": {
             "textures": "textures/blocks/metal_block/tin_block"
         },

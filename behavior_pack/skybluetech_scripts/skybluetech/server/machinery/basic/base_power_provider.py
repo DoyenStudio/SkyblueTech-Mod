@@ -30,12 +30,12 @@ class BasePowerProvider(BaseMachine):
         self._output_neighbors_cache = None
 
     def _resolve_output_face(self, facing):
-        from ...export.energy import GetEnergyHandler
+        from ...export.energy import _get_energy_handler_unchecked
 
         dx, dy, dz = FACING_DXYZ[facing]
         pos = (self.x + dx, self.y + dy, self.z + dz)
         face = OPPOSITE_FACING[facing]
-        target = GetEnergyHandler(pos, self.dim, face, native_only=True)
+        target = _get_energy_handler_unchecked(pos, self.dim, face, native_only=True)
         entry = (pos, face, target)
         self._output_neighbors_cache[facing] = entry
         return entry

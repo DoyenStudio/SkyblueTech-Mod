@@ -1,5 +1,10 @@
 # coding=utf-8
-from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
+from skybluetech_scripts.tooldelta.srv import (
+    GetBlockEntityDataComp,
+    GetBlockInfoComp,
+    GetBlockStateComp,
+    GetChunkSourceComp,
+)
 from collections import deque
 from weakref import WeakValueDictionary
 
@@ -221,6 +226,7 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
             )
         ] = access_point
         if changed:
+            network.invalidate_sorted_access_points()
             self.invalidate_network_machines(network)
         return True
 
@@ -264,7 +270,7 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
         machine = GetLoadedMachine(dim, *pos)
         if machine is not None:
             return machine.block_name in self.blocked_block_names
-        name = (CF.CreateBlockInfo(LEVEL_ID).GetBlockNew(pos, dim) or {}).get("name")
+        name = (GetBlockInfoComp().GetBlockNew(pos, dim) or {}).get("name")
         return name in self.blocked_block_names
 
     def discover_energy_faces(self, dim, xyz):
@@ -272,17 +278,19 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
         from ... import transferlib
         if self.transfer_capability != "radium:energy" or transferlib.api is None:
             return False
-        data = CF.CreateBlockEntityData(LEVEL_ID).GetBlockEntityData(dim, xyz)
+        data = GetBlockEntityDataComp().GetBlockEntityData(dim, xyz)
         if data is None:
             return False
         known = dict(data["radium_energy_faces"] or {})
-        states = CF.CreateBlockState(LEVEL_ID).GetBlockStates(xyz, dim)
+        block_state_comp = GetBlockStateComp()
+        block_info_comp = GetBlockInfoComp()
+        states = block_state_comp.GetBlockStates(xyz, dim)
         if states is None:
             return False
         found = False
         for face, (dx, dy, dz) in enumerate(NEIGHBOR_BLOCKS_ENUM):
             pos = (xyz[0] + dx, xyz[1] + dy, xyz[2] + dz)
-            name = (CF.CreateBlockInfo(LEVEL_ID).GetBlockNew(pos, dim) or {}).get("name")
+            name = (block_info_comp.GetBlockNew(pos, dim) or {}).get("name")
             side = FACING_EN[face]
             if (not name or name == "minecraft:air" or known.get(side) == name
                     or self.native_block_check(name, dim, pos)
@@ -291,14 +299,14 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
             states["skybluetech:connection_" + side] = True
             known[side] = name
             found = True
-        if found and CF.CreateBlockState(LEVEL_ID).SetBlockStates(xyz, states, dim):
+        if found and block_state_comp.SetBlockStates(xyz, states, dim):
             data["radium_energy_faces"] = known
             return True
         return False
 
     def refresh_transfer_ports(self, capability):
         from ... import transferlib
-        blocks = CF.CreateBlockInfo(LEVEL_ID)
+        blocks = GetBlockInfoComp()
         for network in list(self.networks_pool):
             changed = False
             for x, y, z in network.nodes:
@@ -346,7 +354,9 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
         if walked is not None and start in walked:
             return None
 
-        start_bname = (CF.CreateBlockInfo(LEVEL_ID).GetBlockNew(start, dim) or {}).get("name")
+        block_info_comp = GetBlockInfoComp()
+        block_state_comp = GetBlockStateComp()
+        start_bname = (block_info_comp.GetBlockNew(start, dim) or {}).get("name")
         if start_bname is None:
             return None
         if not self.transmitter_check_func(start_bname):  # 确保 start 一定是管道 !!!
@@ -365,7 +375,7 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
         while queue:
             current = queue.popleft()
             cx, cy, cz = current
-            block_states = CF.CreateBlockState(LEVEL_ID).GetBlockStates(current, dim) or {}
+            block_states = block_state_comp.GetBlockStates(current, dim) or {}
 
             _i = set()  # type: set[_APT]
             _o = set()  # type: set[_APT]
@@ -377,7 +387,7 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
                     # 未连接的面也不必再读邻居方块
                     continue
                 xyz = (cx + dx, cy + dy, cz + dz)
-                block_name = (CF.CreateBlockInfo(LEVEL_ID).GetBlockNew(xyz, dim) or {}).get("name")
+                block_name = (block_info_comp.GetBlockNew(xyz, dim) or {}).get("name")
                 if block_name is None:
                     continue
                 elif self.transmitter_check_func(block_name):
@@ -490,6 +500,7 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
                 if bound_network is not None:
                     bound_network.group_inputs.discard(ap)
                     bound_network.group_outputs.discard(ap)
+                    bound_network.invalidate_sorted_access_points()
                     self.invalidate_network_machines(bound_network)
                 else:
                     print(
@@ -583,7 +594,7 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
                     self.delete_network(old_network)
                 facing_en = FACING_EN[facing]
                 facing_key = "skybluetech:connection_" + facing_en
-                bname = (CF.CreateBlockInfo(LEVEL_ID).GetBlockNew(
+                bname = (GetBlockInfoComp().GetBlockNew(
                     neighbor_pos, dim,
                 ) or {}).get("name")
                 if bname is None:
@@ -597,10 +608,11 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
                 )
                 if states[facing_key] and self.extract_on_place_func is not None:
                     states["skybluetech:cable_io_" + facing_en] = self.extract_on_place_func(bname)
-            _block_states = CF.CreateBlockState(LEVEL_ID).GetBlockStates((x, y, z), dim)
+            block_state_comp = GetBlockStateComp()
+            _block_states = block_state_comp.GetBlockStates((x, y, z), dim)
             if _block_states is not None:
                 _block_states.update(states)
-                CF.CreateBlockState(LEVEL_ID).SetBlockStates((x, y, z), _block_states, dim)
+                block_state_comp.SetBlockStates((x, y, z), _block_states, dim)
             self.connect_around_placed(dim, x, y, z, block_name)
             network = self.GetNetworkByTransmitter(dim, x, y, z, disable_cache=True)
             if network is not None:
@@ -672,17 +684,20 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
         区块边缘加载顺序不稳定时, 邻区块方块可能晚一点才可读取, 因此只处理
         所在区块已加载完成的邻居。
         """
-        if not CF.CreateChunkSource(LEVEL_ID).CheckChunkState(dim, (x, y, z)):
+        chunk_source_comp = GetChunkSourceComp()
+        block_info_comp = GetBlockInfoComp()
+        block_state_comp = GetBlockStateComp()
+        if not chunk_source_comp.CheckChunkState(dim, (x, y, z)):
             return
         if block_name is None:
-            block_name = (CF.CreateBlockInfo(LEVEL_ID).GetBlockNew(
+            block_name = (block_info_comp.GetBlockNew(
                 (x, y, z),
                 dim,
             ) or {}).get("name")
         if block_name is None or not self.transmitter_check_func(block_name):
             return
         states = {}  # type: dict[str, bool]
-        current_states = CF.CreateBlockState(LEVEL_ID).GetBlockStates((x, y, z), dim) or {}
+        current_states = block_state_comp.GetBlockStates((x, y, z), dim) or {}
         for dx, dy, dz in NEIGHBOR_BLOCKS_ENUM:
             facing_key = (
                 "skybluetech:connection_" + FACING_EN[DXYZ_FACING[(dx, dy, dz)]]
@@ -691,9 +706,9 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
                 # 这一面本来就没有连接记录, 不在此处补连
                 continue
             neighbor_pos = (x + dx, y + dy, z + dz)
-            if not CF.CreateChunkSource(LEVEL_ID).CheckChunkState(dim, neighbor_pos):
+            if not chunk_source_comp.CheckChunkState(dim, neighbor_pos):
                 continue
-            neighbor_name = (CF.CreateBlockInfo(LEVEL_ID).GetBlockNew(
+            neighbor_name = (block_info_comp.GetBlockNew(
                 neighbor_pos,
                 dim,
             ) or {}).get("name")
@@ -704,16 +719,17 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
             # 邻居方块已不存在或不再可连接, 清除这一面的连接记录
             states[facing_key] = False
         if states:
-            _block_states = CF.CreateBlockState(LEVEL_ID).GetBlockStates((x, y, z), dim)
+            _block_states = block_state_comp.GetBlockStates((x, y, z), dim)
             if _block_states is not None:
                 _block_states.update(states)
-                CF.CreateBlockState(LEVEL_ID).SetBlockStates((x, y, z), _block_states, dim)
+                block_state_comp.SetBlockStates((x, y, z), _block_states, dim)
 
     def refresh_nearby_transmitter_connections(self, dim, x, y, z):
         # type: (int, int, int, int) -> None
+        block_info_comp = GetBlockInfoComp()
         for dx, dy, dz in NEIGHBOR_BLOCKS_ENUM:
             tx, ty, tz = x + dx, y + dy, z + dz
-            block_name = (CF.CreateBlockInfo(LEVEL_ID).GetBlockNew(
+            block_name = (block_info_comp.GetBlockNew(
                 (tx, ty, tz),
                 dim,
             ) or {}).get("name")
@@ -745,9 +761,11 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
         跟随管线一侧的连接状态, 由 refresh_machine_socket 刷新。
         """
         is_transmitter = self.transmitter_check_func(block_name)
+        block_info_comp = GetBlockInfoComp()
+        block_state_comp = GetBlockStateComp()
         for facing, (dx, dy, dz) in enumerate(NEIGHBOR_BLOCKS_ENUM):
             neighbor_pos = (x + dx, y + dy, z + dz)
-            neighbor_name = (CF.CreateBlockInfo(LEVEL_ID).GetBlockNew(
+            neighbor_name = (block_info_comp.GetBlockNew(
                 neighbor_pos,
                 dim,
             ) or {}).get("name")
@@ -760,16 +778,16 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
                     # 不同等级的管道无法互相连接
                     continue
                 key = "skybluetech:connection_" + FACING_EN[OPPOSITE_FACING[facing]]
-                neighbor_states = CF.CreateBlockState(LEVEL_ID).GetBlockStates(
+                neighbor_states = block_state_comp.GetBlockStates(
                     neighbor_pos,
                     dim,
                 ) or {}
                 if not neighbor_states.get(key, False):
                     # 相邻管道朝向本方块的那一面也要点亮, 两侧的连接状态必须对称
-                    _block_states = CF.CreateBlockState(LEVEL_ID).GetBlockStates(neighbor_pos, dim)
+                    _block_states = block_state_comp.GetBlockStates(neighbor_pos, dim)
                     if _block_states is not None:
                         _block_states.update({key: True})
-                        CF.CreateBlockState(LEVEL_ID).SetBlockStates(
+                        block_state_comp.SetBlockStates(
                             neighbor_pos,
                             _block_states,
                             dim,
@@ -790,9 +808,11 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
         被拆除方块的位置已经空了, 只处理邻居一侧: 管道清掉连接记录与 IO 模式,
         机器清掉朝向该面的插座模型。
         """
+        block_info_comp = GetBlockInfoComp()
+        block_state_comp = GetBlockStateComp()
         for facing, (dx, dy, dz) in enumerate(NEIGHBOR_BLOCKS_ENUM):
             neighbor_pos = (x + dx, y + dy, z + dz)
-            neighbor_name = (CF.CreateBlockInfo(LEVEL_ID).GetBlockNew(
+            neighbor_name = (block_info_comp.GetBlockNew(
                 neighbor_pos,
                 dim,
             ) or {}).get("name")
@@ -805,7 +825,7 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
                     # 不同等级的管道本来就不会互相连接
                     continue
                 opposite_en = FACING_EN[OPPOSITE_FACING[facing]]
-                neighbor_states = CF.CreateBlockState(LEVEL_ID).GetBlockStates(
+                neighbor_states = block_state_comp.GetBlockStates(
                     neighbor_pos,
                     dim,
                 ) or {}
@@ -818,10 +838,10 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
                 if io_key in neighbor_states:
                     # 只有物品管道声明了 IO 模式状态, 别给其他管线写不存在的键
                     new_states[io_key] = False
-                _block_states = CF.CreateBlockState(LEVEL_ID).GetBlockStates(neighbor_pos, dim)
+                _block_states = block_state_comp.GetBlockStates(neighbor_pos, dim)
                 if _block_states is not None:
                     _block_states.update(new_states)
-                    CF.CreateBlockState(LEVEL_ID).SetBlockStates(neighbor_pos, _block_states, dim)
+                    block_state_comp.SetBlockStates(neighbor_pos, _block_states, dim)
             elif self.transmittable_block_check_func(neighbor_name, dim, neighbor_pos):
                 # 机器一侧的插座模型: 管线没了, 插座也要收回去
                 self.refresh_machine_socket(dim, neighbor_pos, (x, y, z))
@@ -847,10 +867,11 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
             )
             if old_network is not None:
                 old_networks.add(old_network)
-            current_states = CF.CreateBlockState(LEVEL_ID).GetBlockStates((x, y, z), dim) or {}
+            current_states = GetBlockStateComp().GetBlockStates((x, y, z), dim) or {}
+            block_info_comp = GetBlockInfoComp()
             for facing, (dx, dy, dz) in enumerate(NEIGHBOR_BLOCKS_ENUM):
                 neighbor_pos = (x + dx, y + dy, z + dz)
-                neighbor_name = (CF.CreateBlockInfo(LEVEL_ID).GetBlockNew(
+                neighbor_name = (block_info_comp.GetBlockNew(
                     neighbor_pos,
                     dim,
                 ) or {}).get("name")
@@ -957,7 +978,8 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
         facing_en = FACING_EN[DXYZ_FACING[dxyz]]
         facing_key = "skybluetech:connection_" + facing_en
         # 连接只在放置 / 拆除方块时建立, 这里不自动补连, 只清理已经失效的连接
-        current_states = CF.CreateBlockState(LEVEL_ID).GetBlockStates(
+        block_state_comp = GetBlockStateComp()
+        current_states = block_state_comp.GetBlockStates(
             (event.posX, event.posY, event.posZ),
             event.dimensionId,
         ) or {}
@@ -968,7 +990,7 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
             event.neighborPosY,
             event.neighborPosZ,
         )
-        neighbor_name = (CF.CreateBlockInfo(LEVEL_ID).GetBlockNew(
+        neighbor_name = (GetBlockInfoComp().GetBlockNew(
             neighbor_pos,
             event.dimensionId,
         ) or {}).get("name")
@@ -986,13 +1008,13 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
         if io_key in current_states:
             # 只有物品管道声明了 IO 模式状态, 别给其他管线写不存在的键
             new_states[io_key] = False
-        _block_states = CF.CreateBlockState(LEVEL_ID).GetBlockStates(
+        _block_states = block_state_comp.GetBlockStates(
             (event.posX, event.posY, event.posZ),
             event.dimensionId,
         )
         if _block_states is not None:
             _block_states.update(new_states)
-            CF.CreateBlockState(LEVEL_ID).SetBlockStates(
+            block_state_comp.SetBlockStates(
                 (event.posX, event.posY, event.posZ),
                 _block_states,
                 event.dimensionId,
@@ -1008,7 +1030,7 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
         # 同类方块 (快速拆+放), 此时放置事件已经完成了正确的清理与重建, 若不加
         # 校验直接清理, 会把刚建好的接入点从活网络中永久误删 (2026-07 实证)。
         # 所以延迟处理时必须先确认该处现状: 仍是同类方块则跳过, 交给放置事件。
-        current = (CF.CreateBlockInfo(LEVEL_ID).GetBlockNew(
+        current = (GetBlockInfoComp().GetBlockNew(
             (event.x, event.y, event.z),
             event.dimension,
         ) or {}).get("name")

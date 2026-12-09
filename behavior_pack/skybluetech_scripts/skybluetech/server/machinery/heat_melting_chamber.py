@@ -34,7 +34,30 @@ class HeatMeltingChamber(ItemUpgradeControl, GUIControl, MultiFluidContainer, He
         super(HeatMeltingChamber, self).__init__(dim, x, y, z, block_entity_data)
         self.progress = float(self.bdata[K_PROGRESS] or 0.0)
         self.recipe_input = self.bdata[K_RECIPE_INPUT]
+        self._synced_progress = self.bdata[K_PROGRESS]
+        self._synced_recipe_input = self.recipe_input
+        self._synced_speed = self.bdata[K_SPEED]
+        self._synced_duration = self.bdata[K_DURATION]
+        self._synced_overheated = self.bdata[K_OVERHEATED]
+        self._slot0_dirty = True
+        self._cached_slot0_item = None
+        self._cached_slot0_recipe = None
+        self.handler.SubscribeOnSlotUpdate(self._on_melting_slot_update)
         self.handler.SubscribeOnTicking(self._on_melting_tick)
+
+    def _on_melting_slot_update(self, slot):
+        if slot == 0:
+            self._slot0_dirty = True
+
+    def _refresh_slot0_cache(self):
+        item = self.GetSlotItem(0)
+        recipe = next(
+            (r for r in recipes if item is not None and r.input_item_id == item.id),
+            None,
+        )
+        self._cached_slot0_item = item
+        self._cached_slot0_recipe = recipe
+        self._slot0_dirty = False
 
     def IsValidInput(self, slot, item):
         if self.InUpgradeSlot(slot):
@@ -42,9 +65,10 @@ class HeatMeltingChamber(ItemUpgradeControl, GUIControl, MultiFluidContainer, He
         return slot == 0 and any(r.input_item_id == item.id for r in recipes)
 
     def _on_melting_tick(self):
-        item = self.GetSlotItem(0)
-        recipe = next((r for r in recipes if item is not None
-                       and r.input_item_id == item.id), None)
+        if self._slot0_dirty:
+            self._refresh_slot0_cache()
+        item = self._cached_slot0_item
+        recipe = self._cached_slot0_recipe
         recipe_input = recipe.input_item_id if recipe else None
         if recipe_input != self.recipe_input:
             self.progress = 0.0
@@ -73,19 +97,47 @@ class HeatMeltingChamber(ItemUpgradeControl, GUIControl, MultiFluidContainer, He
             heat_per_tick = recipe.output_volume * recipe.heat_per_produce / float(recipe.tick_duration)
             if heat_per_tick > 0:
                 step = min(step, self.heat_value / heat_per_tick)
-            self.heat_value -= step * heat_per_tick
-            self.progress += step
+            if step > 0:
+                self.heat_value -= step * heat_per_tick
+                self.progress += step
             if self.progress >= recipe.tick_duration:
-                # 所有产出已预检；先消耗一个输入，避免重复加工。
-                item.count -= 1
-                if self.SetSlotItem(0, item if item.count > 0 else None):
-                    OutputRecipe(self, effective_recipe)
-                    self.progress = 0.0
+                # 所有产出已预检；完工瞬间重读实时 0 号槽再消耗，避免延迟回调窗口内状态漂移。
+                live_item = self.GetSlotItem(0)
+                self._slot0_dirty = True
+                if (
+                    live_item is not None
+                    and live_item.id == recipe.input_item_id
+                    and live_item.count > 0
+                ):
+                    live_item.count -= 1
+                    if self.SetSlotItem(0, live_item if live_item.count > 0 else None):
+                        OutputRecipe(self, effective_recipe)
+                        self.progress = 0.0
         else:
             speed = 0.0
-        self.bdata[K_PROGRESS] = float(self.progress)
-        self.bdata[K_RECIPE_INPUT] = self.recipe_input
-        self.bdata[K_SPEED] = float(speed)
-        self.bdata[K_DURATION] = float(recipe.tick_duration if recipe else 1.0)
-        self.bdata[K_OVERHEATED] = overheated
-        self.CallSync()
+        progress_val = float(self.progress)
+        speed_val = float(speed)
+        duration_val = float(recipe.tick_duration if recipe else 1.0)
+        changed = False
+        if progress_val != self._synced_progress:
+            self.bdata[K_PROGRESS] = progress_val
+            self._synced_progress = progress_val
+            changed = True
+        if self.recipe_input != self._synced_recipe_input:
+            self.bdata[K_RECIPE_INPUT] = self.recipe_input
+            self._synced_recipe_input = self.recipe_input
+            changed = True
+        if speed_val != self._synced_speed:
+            self.bdata[K_SPEED] = speed_val
+            self._synced_speed = speed_val
+            changed = True
+        if duration_val != self._synced_duration:
+            self.bdata[K_DURATION] = duration_val
+            self._synced_duration = duration_val
+            changed = True
+        if overheated != self._synced_overheated:
+            self.bdata[K_OVERHEATED] = overheated
+            self._synced_overheated = overheated
+            changed = True
+        if changed and self.ui_sync.GetPlayersInSync():
+            self.CallSync()

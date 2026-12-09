@@ -24,6 +24,7 @@ if 0 > 1:
 
 
 texts = {}  # type: dict[int, dict[tuple[int, int, int], Any]]
+last_powers = {}  # type: dict[int, dict[tuple[int, int, int], int]]
 
 
 def add_text(dim, pos, default_text=""):
@@ -33,6 +34,7 @@ def add_text(dim, pos, default_text=""):
     ty = y + 1.1
     tz = z + 0.5
     text = texts.get(dim, {}).pop(pos, None)
+    last_powers.get(dim, {}).pop(pos, None)
     if text is not None:
         text.Remove()
     text = CF.CreateDrawing(LEVEL_ID).AddTextShape((tx, ty, tz), default_text)
@@ -41,7 +43,8 @@ def add_text(dim, pos, default_text=""):
 
 def remove_text(dim, pos):
     # type: (int, tuple[int, int, int]) -> None
-    text = texts[dim].pop(pos, None)
+    text = texts.get(dim, {}).pop(pos, None)
+    last_powers.get(dim, {}).pop(pos, None)
     if text is not None:
         text.Remove()
 
@@ -82,10 +85,13 @@ def onModBlockRemoved(event):
 @Repeat(1)
 def onRepeat1s():
     dim = CF.CreateGame(GetLocalPlayerId()).GetCurrentDimension()
+    dim_powers = last_powers.setdefault(dim, {})
     for pos, text_shape in texts.get(dim, {}).copy().items():
         power = get_power(*pos)
         if power is None:
             remove_text(dim, pos)
             continue
-        else:
-            update_text(text_shape, "输入功率： §a%d RF/t" % power)
+        if dim_powers.get(pos) == power:
+            continue
+        dim_powers[pos] = power
+        update_text(text_shape, "输入功率： §a%d RF/t" % power)

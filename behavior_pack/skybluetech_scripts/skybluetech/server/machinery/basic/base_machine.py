@@ -1,5 +1,5 @@
 # coding=utf-8
-from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
+from skybluetech_scripts.tooldelta.srv import GetBlockStateComp
 
 from skybluetech_scripts.tooldelta.extensions.facing_utils import (
     get_relative_facing,
@@ -46,6 +46,13 @@ class BaseMachine(object):
         self.xyz = (x, y, z)
         self.handler = MachineEventDispatcher()
         self._cached_deactive_flags = None
+        self._cached_store_rf = None
+        self._pending_transfer_rf = None
+        self._cached_facing = None
+        self.handler.SubscribeOnInvalidateCaches(self._invalidate_facing_cache)
+
+    def _invalidate_facing_cache(self):
+        self._cached_facing = None
 
     @classmethod
     def AddExtraMachineId(cls, id):
@@ -70,15 +77,22 @@ class BaseMachine(object):
     def GetRelativeFacing(self, absolute_face):
         # type: (str) -> str | None
         "将机器被接触的绝对面转为相对面；方向缺失或无效时返回 None。"
-        states = CF.CreateBlockState(LEVEL_ID).GetBlockStates(self.xyz, self.dim) or {}
-        try:
+        cached = self._cached_facing
+        if cached is None:
+            states = GetBlockStateComp().GetBlockStates(self.xyz, self.dim)
+            if states is None:
+                return None
             if "minecraft:facing_direction" in states:
+                cached = (True, states["minecraft:facing_direction"])
+            else:
+                cached = (False, states.get("minecraft:cardinal_direction"))
+            self._cached_facing = cached
+        try:
+            if cached[0]:
                 return get_relative_facing_by_facing_direction(
-                    states["minecraft:facing_direction"], absolute_face
+                    cached[1], absolute_face
                 )
-            return get_relative_facing(
-                states.get("minecraft:cardinal_direction"), absolute_face
-            )
+            return get_relative_facing(cached[1], absolute_face)
         except (ValueError, TypeError):
             return None
 
@@ -275,16 +289,25 @@ class BaseMachine(object):
     @property
     def store_rf(self):
         # type: () -> int
-        pending = getattr(self, "_pending_transfer_rf", None)
-        return pending if pending is not None else (self.bdata[K_STORE_RF] or 0)
+        pending = self._pending_transfer_rf
+        if pending is not None:
+            return pending
+        cached = self._cached_store_rf
+        if cached is None:
+            cached = self.bdata[K_STORE_RF] or 0
+            self._cached_store_rf = cached
+        return cached
 
     @store_rf.setter
     def store_rf(self, value):
         # type: (int) -> None
         "值比对早退: 能量值没变化时跳过 bdata 写入, 避免每 tick 无谓触发引擎同步写(实测 __setitem__ 约 50us/次)。"
-        if (self.bdata[K_STORE_RF] or 0) != value:
+        cached = self._cached_store_rf
+        if cached is None:
+            cached = self.bdata[K_STORE_RF] or 0
+        if cached != value:
             self.bdata[K_STORE_RF] = value
-
+        self._cached_store_rf = value
         self._pending_transfer_rf = None
 
     def StageTransferPower(self, whole_rf):

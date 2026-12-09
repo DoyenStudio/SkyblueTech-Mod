@@ -1,8 +1,9 @@
 # coding=utf-8
-from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
+from skybluetech_scripts.tooldelta.srv import GetBlockEntityDataComp
 
 from skybluetech_scripts.tooldelta.extensions.typing import Generic, TypeVar
 from skybluetech_scripts.skybluetech.common.misc.transmitter import TransmitterType
+from ..constants import FACING_DXYZ
 
 # TYPE_CHECKING
 if 0 > 1:
@@ -34,6 +35,8 @@ class BaseNetwork(Generic[_APT]):
         self.nodes = nodes
         self.enabled = True
         self._nodes_to_discard = set(nodes)
+        self._sorted_inputs = None  # type: tuple[_APT, ...] | None
+        self._sorted_outputs = None  # type: tuple[_APT, ...] | None
         for _i in group_inputs | group_outputs:
             _i.bound_network(self)
 
@@ -49,27 +52,46 @@ class BaseNetwork(Generic[_APT]):
         "覆写方法, 根据传入的管线方块 ID 返回容量"
         return 0
 
+    def invalidate_sorted_access_points(self):
+        # type: () -> None
+        self._sorted_inputs = None
+        self._sorted_outputs = None
+
     def get_input_access_points(self):
-        # type: () -> list[_APT]
+        # type: () -> tuple[_APT, ...]
         "获取网络中所有的输入型接入点, 按优先级从大到小排序"
-        return sorted(
-            self.group_inputs,
-            key=lambda ap: ap.get_priority(),
-            reverse=True,
-        )
+        cached = self._sorted_inputs
+        if cached is None or len(cached) != len(self.group_inputs):
+            cached = tuple(
+                sorted(
+                    self.group_inputs,
+                    key=lambda ap: ap.get_priority(),
+                    reverse=True,
+                )
+            )
+            self._sorted_inputs = cached
+        return cached
 
     def get_output_access_points(self):
+        # type: () -> tuple[_APT, ...]
         "获取网络中所有的输出型接入点, 按优先级从大到小排序"
-        return sorted(
-            self.group_outputs,
-            key=lambda ap: ap.get_priority(),
-            reverse=True,
-        )
+        cached = self._sorted_outputs
+        if cached is None or len(cached) != len(self.group_outputs):
+            cached = tuple(
+                sorted(
+                    self.group_outputs,
+                    key=lambda ap: ap.get_priority(),
+                    reverse=True,
+                )
+            )
+            self._sorted_outputs = cached
+        return cached
 
     def flush_from(self, other):
         # type: (BaseNetwork) -> None
         self.group_inputs = other.group_inputs
         self.group_outputs = other.group_outputs
+        self.invalidate_sorted_access_points()
 
     def __eq__(self, other):
         # type: (object) -> bool
@@ -103,7 +125,9 @@ class BaseAccessPoint(Generic[_NT]):
         self.z = z
         self.access_facing = access_facing
         self.io_mode = io_mode
-        bdata = CF.CreateBlockEntityData(LEVEL_ID).GetBlockEntityData(
+        dx, dy, dz = FACING_DXYZ[access_facing]
+        self.target_pos = (x + dx, y + dy, z + dz)
+        bdata = GetBlockEntityDataComp().GetBlockEntityData(
             self.dim,
             (self.x, self.y, self.z),
         )
@@ -118,13 +142,6 @@ class BaseAccessPoint(Generic[_NT]):
     def bound_network(self, network):
         # type: (_NT) -> None
         self._bounded_network = network
-
-    @property
-    def target_pos(self):
-        from ..constants import FACING_DXYZ
-
-        dx, dy, dz = FACING_DXYZ[self.access_facing]
-        return (self.x + dx, self.y + dy, self.z + dz)
 
     def get_bounded_network(self):
         # type: () -> _NT | None
@@ -166,6 +183,8 @@ class BaseAccessPoint(Generic[_NT]):
         # type: (int) -> None
         self.settings["priority"] = priority
         self._dump_settings()
+        if self._bounded_network is not None:
+            self._bounded_network.invalidate_sorted_access_points()
 
     def __hash__(self):
         return hash((self.dim, self.x, self.y, self.z, self.access_facing))

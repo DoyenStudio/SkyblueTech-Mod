@@ -1,5 +1,5 @@
 # coding=utf-8
-from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
+from skybluetech_scripts.tooldelta.srv import CF, GetBlockInfoComp, GetBlockStateComp
 from itertools import groupby
 
 from skybluetech_scripts.tooldelta.events.server import (
@@ -33,7 +33,7 @@ def isWire(blockName):
     tags = _block_tags_cache.get(blockName)
     if tags is None:
         tags = _block_tags_cache[blockName] = set(
-            CF.CreateBlockInfo(LEVEL_ID).GetBlockTags(blockName)
+            GetBlockInfoComp().GetBlockTags(blockName)
         )
     return "skybluetech_wire" in tags
 
@@ -41,12 +41,12 @@ def isWire(blockName):
 def isRFMachine(blockName, dim=None, xyz=None):
     # type: (str, int | None, tuple[int, int, int] | None) -> bool
     if blockName == Machinery.MINER and dim is not None and xyz is not None:
-        states = CF.CreateBlockState(LEVEL_ID).GetBlockStates(xyz, dim)
+        states = GetBlockStateComp().GetBlockStates(xyz, dim)
         return states is not None and states.get("skybluetech:layer") == 1
     tags = _block_tags_cache.get(blockName)
     if tags is None:
         tags = _block_tags_cache[blockName] = set(
-            CF.CreateBlockInfo(LEVEL_ID).GetBlockTags(blockName)
+            GetBlockInfoComp().GetBlockTags(blockName)
         )
     return (energy.IsExternalEnergyBlock(blockName) or
             "redstoneflux_accepter" in tags or "redstoneflux_provider" in tags)
@@ -65,13 +65,13 @@ def isSkyblueMachine(block_tags):
 
 def _allowsPower(block_name, dim, posdata, mode):
     if energy.IsExternalEnergyBlock(block_name):
-        handler = energy.GetEnergyHandler(posdata[:3], dim, posdata[3])
+        handler = energy._get_energy_handler_unchecked(posdata[:3], dim, posdata[3])
         if handler is not None and (handler.canExtract() if mode == 1 else handler.canReceive()):
             return True
         return transferlib.has_port("radium:energy", dim, posdata[:3], posdata[3])
     tags = _block_tags_cache.get(block_name)
     if tags is None:
-        tags = _block_tags_cache[block_name] = set(CF.CreateBlockInfo(LEVEL_ID).GetBlockTags(block_name))
+        tags = _block_tags_cache[block_name] = set(GetBlockInfoComp().GetBlockTags(block_name))
     if isSkyblueMachine(tags):
         machine = GetMachineWithoutCls(dim, *posdata[:3])
         return machine is not None and machine.energy_io_mode[posdata[3]] == mode
@@ -96,7 +96,7 @@ def onMachineryPlacedLater(dim, x, y, z):
 def onNetworkTick(network):
     # type: (WireNetwork) -> None
     tick_capacity = network.transfer_speed
-    inputs = tuple(network.get_input_access_points())
+    inputs = network.get_input_access_points()
     outputs = network.get_output_access_points()
     transfered_rf = 0
     for output in outputs:
@@ -145,11 +145,22 @@ def distribute_legacy(source, targets, budget):
 
 
 def transfer_from_port(output, inputs, budget):
+    if budget <= 0 or not inputs:
+        return 0
     api = transferlib.api
-    native = energy.GetEnergyHandler(output.target_pos, output.dim, OPPOSITE_FACING[output.access_facing])
+    native = energy._get_energy_handler_unchecked(
+        output.target_pos, output.dim, OPPOSITE_FACING[output.access_facing]
+    )
     source = transferlib.at_access(api.ENERGY, output) if api is not None else None
     if source is None and native is None:
         return 0
+    if source is None:
+        if not native.canExtract():
+            return 0
+        if isinstance(native, energy._MachineHandler):
+            limit = native.machine.GetEnergyTransferLimits(native.period_ticks)[1]
+            if limit is not None and limit <= 0:
+                return 0
 
     def targets():
         for access in inputs:
@@ -161,7 +172,9 @@ def transfer_from_port(output, inputs, budget):
                     yield True, target
                     continue
             if native is not None:
-                target = energy.GetEnergyHandler(access.target_pos, access.dim, OPPOSITE_FACING[access.access_facing])
+                target = energy._get_energy_handler_unchecked(
+                    access.target_pos, access.dim, OPPOSITE_FACING[access.access_facing]
+                )
                 if target is not None:
                     yield False, target
 
@@ -172,6 +185,8 @@ def transfer_from_port(output, inputs, budget):
             with api.open_transaction() as probe:
                 remaining = source.extract(budget, probe)
         except api.TransactionError:
+            return 0
+        if remaining <= 0:
             return 0
     available = remaining
     # Resolve endpoints before the first commit, so a lookup failure has no partial effects.

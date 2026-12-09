@@ -1,6 +1,6 @@
 # coding=utf-8
 """Pair-wise optional transactions; native inventories remain host-owned."""
-from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
+from skybluetech_scripts.tooldelta.srv import GetItemComp
 
 from ... import transferlib
 
@@ -13,6 +13,7 @@ def _clear_inventory_cache(network):
         current._cache_block_names.clear()
         current._cache_slotposes.clear()
         current._cache_slotitems.clear()
+        current._cache_chest_pairs.clear()
 
 
 def _unique_chests(network, access_points):
@@ -21,7 +22,7 @@ def _unique_chests(network, access_points):
     result = []
     for ap in access_points:
         pos = ap.target_pos
-        pair = _get_chest_pair(network.dim, pos)
+        pair = _get_chest_pair(network, pos)
         if pair is not None:
             key = (min(pos, pair), max(pos, pair))
             if key in seen:
@@ -68,9 +69,9 @@ def tick(network):
     network._output_cursor = (start + 1) % len(outputs)
     outputs = _unique_chests(network, outputs[start:] + outputs[:start])
     inputs = _unique_chests(network, inputs)
-    native_items = CF.CreateItem(LEVEL_ID)
+    native_items = GetItemComp()
     for output_ap in outputs:
-        pair_pos = _get_chest_pair(network.dim, output_ap.target_pos)
+        pair_pos = _get_chest_pair(network, output_ap.target_pos)
         for input_ap in inputs:
             if input_ap.target_pos in (output_ap.target_pos, pair_pos):
                 continue

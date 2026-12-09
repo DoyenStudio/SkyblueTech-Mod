@@ -1,5 +1,5 @@
 # coding=utf-8
-from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
+from skybluetech_scripts.tooldelta.srv import GetBlockInfoComp, GetBlockStateComp
 from skybluetech_scripts.skybluetech.common.define.facing import (
     FACING_EN2NUM,
     OPPOSITE_FACING,
@@ -23,7 +23,7 @@ def is_fluid_pipe(blockName):
     tags = _block_tags_cache.get(blockName)
     if tags is None:
         tags = _block_tags_cache[blockName] = set(
-            CF.CreateBlockInfo(LEVEL_ID).GetBlockTags(blockName)
+            GetBlockInfoComp().GetBlockTags(blockName)
         )
     return "skybluetech_fluid_pipe" in tags
 
@@ -33,12 +33,12 @@ def isFluidContainer(blockName, dim=None, xyz=None):
     if blockName in _BLOCKED_BLOCK_NAMES:
         return False
     if blockName == Machinery.MINER and dim is not None and xyz is not None:
-        states = CF.CreateBlockState(LEVEL_ID).GetBlockStates(xyz, dim)
+        states = GetBlockStateComp().GetBlockStates(xyz, dim)
         return states is not None and states.get("skybluetech:layer") == 1
     tags = _block_tags_cache.get(blockName)
     if tags is None:
         tags = _block_tags_cache[blockName] = set(
-            CF.CreateBlockInfo(LEVEL_ID).GetBlockTags(blockName)
+            GetBlockInfoComp().GetBlockTags(blockName)
         )
     return "skybluetech_fluid_container" in tags
 
@@ -48,7 +48,7 @@ def can_connect_fluid_container_face(block_name, dim, pos, face):
         return face in (2, 3, 4, 5)
     if block_name != Machinery.OILFUEL_GENERATOR:
         return True
-    states = CF.CreateBlockState(LEVEL_ID).GetBlockStates(pos, dim) or {}
+    states = GetBlockStateComp().GetBlockStates(pos, dim) or {}
     front = FACING_EN2NUM.get(states.get("minecraft:cardinal_direction"))
     return front is not None and face == front
 
@@ -98,11 +98,7 @@ def PostFluidIntoNetworks(dim, xyz, fluid_id, fluid_volume, networks):
         if not fluid_pipe_can_transfer_fluid(network.transmitter_id, fluid_id):
             continue
         once_transfer_vol_max = network.transfer_speed
-        for ap in sorted(
-            network.group_inputs,
-            key=lambda ap: ap.get_priority(),
-            reverse=True,
-        ):
+        for ap in network.get_input_access_points():
             if xyz == ap.target_pos:
                 # 别自己给自己装东西 !
                 continue

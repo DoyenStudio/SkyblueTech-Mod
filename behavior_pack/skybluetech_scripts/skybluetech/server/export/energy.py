@@ -7,6 +7,15 @@ CAPABILITIES = frozenset(("energy_endpoints", "extraction_settlement", "storage_
 _providers = {}
 _busy = set()
 _disabled = set()
+_get_loaded_machine = None
+
+
+def _resolve_get_loaded_machine():
+    global _get_loaded_machine
+    if _get_loaded_machine is None:
+        from ..machinery.core.pool import GetLoadedMachine
+        _get_loaded_machine = GetLoadedMachine
+    return _get_loaded_machine
 
 
 def _quantity(value):
@@ -56,18 +65,10 @@ def IsExternalEnergyBlock(block_name):
     return any(block_name in entry[0] for entry in _providers.values())
 
 
-def GetEnergyHandler(position, dimension, face, native_only=False, period_ticks=5):
-    """查询已加载端点；face 是目标被接触的面，不加载机器或区块。"""
-    if (isinstance(face, bool) or not isinstance(face, (int, py2_long)) or face not in range(6)
-            or isinstance(dimension, bool) or not isinstance(dimension, (int, py2_long))
-            or not isinstance(position, (tuple, list)) or len(position) != 3
-            or any(isinstance(n, bool) or not isinstance(n, (int, py2_long)) for n in position)):
-        raise ValueError("invalid energy endpoint location")
-    if (not isinstance(period_ticks, (int, py2_long)) or isinstance(period_ticks, bool)
-            or period_ticks not in (1, 5)):
-        raise ValueError("period_ticks must be 1 or 5")
-    from ..machinery.core.pool import GetLoadedMachine
-    machine = GetLoadedMachine(dimension, *position)
+def _get_energy_handler_unchecked(position, dimension, face, native_only=False, period_ticks=5):
+    """内部热路径查询接口：跳过重复参数类型校验，仅限可信调用方使用。"""
+    get_loaded = _get_loaded_machine or _resolve_get_loaded_machine()
+    machine = get_loaded(dimension, position[0], position[1], position[2])
     if machine is not None and not machine.is_non_energy_machine:
         return _MachineHandler(machine, face, period_ticks)
     if native_only:
@@ -75,17 +76,31 @@ def GetEnergyHandler(position, dimension, face, native_only=False, period_ticks=
     return _get_external_energy_handler(position, dimension, face)
 
 
+def GetEnergyHandler(position, dimension, face, native_only=False, period_ticks=5):
+    """查询已加载端点；face 是目标被接触的面，不加载机器或区块。"""
+    if (isinstance(face, bool) or not isinstance(face, (int, py2_long)) or not 0 <= face < 6
+            or isinstance(dimension, bool) or not isinstance(dimension, (int, py2_long))
+            or not isinstance(position, (tuple, list)) or len(position) != 3
+            or any(isinstance(n, bool) or not isinstance(n, (int, py2_long)) for n in position)):
+        raise ValueError("invalid energy endpoint location")
+    if (not isinstance(period_ticks, (int, py2_long)) or isinstance(period_ticks, bool)
+            or period_ticks not in (1, 5)):
+        raise ValueError("period_ticks must be 1 or 5")
+    return _get_energy_handler_unchecked(position, dimension, face, native_only, period_ticks)
+
+
 def _get_external_energy_handler(position, dimension, face):
     if not _providers:
         return None
-    from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
-    if not CF.CreateChunkSource(LEVEL_ID).CheckChunkState(dimension, tuple(position)):
+    from skybluetech_scripts.tooldelta.srv import GetBlockInfoComp, GetChunkSourceComp
+    pos = tuple(position)
+    if not GetChunkSourceComp().CheckChunkState(dimension, pos):
         return None
-    name = (CF.CreateBlockInfo(LEVEL_ID).GetBlockNew(tuple(position), dimension) or {}).get("name")
+    name = (GetBlockInfoComp().GetBlockNew(pos, dimension) or {}).get("name")
     for blocks, resolver, token in tuple(_providers.values()):
         if name in blocks and token not in _disabled:
             try:
-                handler = resolver(tuple(position), dimension, face)
+                handler = resolver(pos, dimension, face)
                 return _ExternalHandler(handler, token) if handler is not None else None
             except Exception as error:
                 _disabled.add(token)
@@ -146,9 +161,9 @@ class _MachineHandler(object):
         self.machine, self.face, self.period_ticks = machine, face, period_ticks
 
     def valid(self):
-        from ..machinery.core.pool import GetLoadedMachine
+        get_loaded = _get_loaded_machine or _resolve_get_loaded_machine()
         machine = self.machine
-        return GetLoadedMachine(machine.dim, *machine.xyz) is machine
+        return get_loaded(machine.dim, machine.x, machine.y, machine.z) is machine
 
     def canReceive(self):
         return self.valid() and self.machine.energy_io_mode[self.face] == 0

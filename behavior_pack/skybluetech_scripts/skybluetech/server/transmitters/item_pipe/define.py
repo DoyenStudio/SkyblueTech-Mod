@@ -21,42 +21,14 @@ class ItemPipeNetwork(BaseNetwork["ItemPipeAccessPoint"]):
         self._cache_block_names = {}  # type: dict[tuple[int, int, int], str]
         self._cache_slotposes = {}  # type: dict[tuple[int, int, int], tuple[tuple[int, ...], tuple[int, ...]]]
         self._cache_slotitems = {}  # type: dict[tuple[int, int, int], dict[int, Item | None]]
+        self._cache_chest_pairs = {}  # type: dict[tuple[int, int, int], tuple[int, int, int] | None]
         # 输出端轮询游标, 用于公平分配容量
         self._output_cursor = 0
-        # 接入点排序缓存, 接入点集合长度变化时自动重建
-        self._sorted_inputs = None  # type: list[ItemPipeAccessPoint] | None
-        self._sorted_outputs = None  # type: list[ItemPipeAccessPoint] | None
 
     @classmethod
     def calc_transfer_speed(cls, block_name):
         # type: (str) -> int
         return TRANSFER_SPEED_MAPPING.get(block_name, 1) * 5
-
-    def get_input_access_points(self):
-        # type: () -> list[ItemPipeAccessPoint]
-        if (
-            self._sorted_inputs is None
-            or len(self._sorted_inputs) != len(self.group_inputs)
-        ):
-            self._sorted_inputs = sorted(
-                self.group_inputs,
-                key=lambda ap: ap.get_priority(),
-                reverse=True,
-            )
-        return self._sorted_inputs
-
-    def get_output_access_points(self):
-        # type: () -> list[ItemPipeAccessPoint]
-        if (
-            self._sorted_outputs is None
-            or len(self._sorted_outputs) != len(self.group_outputs)
-        ):
-            self._sorted_outputs = sorted(
-                self.group_outputs,
-                key=lambda ap: ap.get_priority(),
-                reverse=True,
-            )
-        return self._sorted_outputs
 
     def __repr__(self):
         return "ItemPipeNetwork({}, {}, {})".format(

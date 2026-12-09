@@ -1,5 +1,5 @@
 # coding=utf-8
-from skybluetech_scripts.tooldelta.srv import CF, LEVEL_ID
+from skybluetech_scripts.tooldelta.srv import GetBlockEntityDataComp
 
 from skybluetech_scripts.skybluetech.common.define.id_enum import FluidPipe, fluids
 from skybluetech_scripts.skybluetech.common.misc.transmitter import TransmitterType
@@ -52,6 +52,10 @@ class FluidPipeNetwork(BaseNetwork["FluidPipeAccessPoint"]):
             dim, group_inputs, group_outputs, nodes, transmitter_id
         )
         self.capacity = self.calc_capacity(transmitter_id)
+        self.fluid_id = None
+        self.fluid_volume = 0.0
+        self._data_store_node = None
+        self._persisted_fluid = None
         self.load_network_data()
 
     @classmethod
@@ -62,13 +66,22 @@ class FluidPipeNetwork(BaseNetwork["FluidPipeAccessPoint"]):
     def calc_capacity(cls, block_name):
         return CAPACITY_MAPPING.get(block_name, 1)
 
+    def flush_from(self, other):
+        super(FluidPipeNetwork, self).flush_from(other)
+        self._data_store_node = None
+        self._persisted_fluid = None
+
     def get_data_store_node(self):
-        return min(
-            self.nodes, key=lambda pos: pos[0] * INT32 * INT32 + pos[1] * INT32 + pos[2]
-        )
+        node = self._data_store_node
+        if node is None:
+            node = min(
+                self.nodes, key=lambda pos: pos[0] * INT32 * INT32 + pos[1] * INT32 + pos[2]
+            )
+            self._data_store_node = node
+        return node
 
     def load_network_data(self):
-        b = CF.CreateBlockEntityData(LEVEL_ID).GetBlockEntityData(
+        b = GetBlockEntityDataComp().GetBlockEntityData(
             self.dim,
             self.get_data_store_node(),
         )
@@ -78,18 +91,23 @@ class FluidPipeNetwork(BaseNetwork["FluidPipeAccessPoint"]):
             if self.fluid_id is None or self.fluid_volume <= 0:
                 self.fluid_id = None
                 self.fluid_volume = 0.0
+            self._persisted_fluid = (self.fluid_id, self.fluid_volume)
 
     def save_network_data(self):
-        b = CF.CreateBlockEntityData(LEVEL_ID).GetBlockEntityData(
+        if self.fluid_id is None or self.fluid_volume <= 0:
+            self.fluid_id = None
+            self.fluid_volume = 0.0
+        state = (self.fluid_id, self.fluid_volume)
+        if state == self._persisted_fluid:
+            return
+        b = GetBlockEntityDataComp().GetBlockEntityData(
             self.dim,
             self.get_data_store_node(),
         )
         if b is not None:
-            if self.fluid_id is None or self.fluid_volume <= 0:
-                self.fluid_id = None
-                self.fluid_volume = 0.0
             b["fluid_id"] = self.fluid_id
             b["fluid_volume"] = self.fluid_volume
+            self._persisted_fluid = state
 
     def __repr__(self):
         return "FluidPipeNetwork({}, {}, {})".format(

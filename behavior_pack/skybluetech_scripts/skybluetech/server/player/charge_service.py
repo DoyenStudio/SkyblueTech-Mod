@@ -4,6 +4,7 @@ from mod.server.extraServerApi import GetMinecraftEnum
 from skybluetech_scripts.tooldelta.define import Item
 
 from skybluetech_scripts.tooldelta.events.server import InventoryItemChangedServerEvent
+from .armor_utils import SetPlayerItemsSuppressArmorSound
 from .base import PlayerService
 from ..machinery.utils.charge import (
     ChargeItem,
@@ -96,9 +97,7 @@ class ChargeService(PlayerService):
                 new_items[(ItemPosType.ARMOR, slot)] = item
                 if rf <= 0:
                     break
-        CF.CreateItem(self.player_id).SetPlayerAllItems(
-            {key: item.marshal() for key, item in (new_items).items()},
-        )
+        SetPlayerItemsSuppressArmorSound(self.player_id, new_items)
         return rf
 
     def on_tick(self):
@@ -178,9 +177,7 @@ class ChargeService(PlayerService):
             if charge_rf != charge_rf_origin:
                 UpdateCharge(charger_item, rf_rest)
                 allitems[(ItemPosType.INVENTORY, charger_slot)] = charger_item
-        CF.CreateItem(self.player_id).SetPlayerAllItems(
-            {key: item.marshal() for key, item in (allitems).items()},
-        )
+        SetPlayerItemsSuppressArmorSound(self.player_id, allitems)
 
     @PlayerService.Listen(InventoryItemChangedServerEvent.WithUserData())
     def on_get_item(self, event):

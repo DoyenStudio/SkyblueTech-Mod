@@ -3,6 +3,7 @@ from skybluetech_scripts.tooldelta.srv import CF
 from skybluetech_scripts.tooldelta.define import Item
 from skybluetech_scripts.tooldelta.events.server import InventoryItemChangedServerEvent
 
+from .armor_utils import SetPlayerItemsSuppressArmorSound
 from .base import PlayerService
 
 if 0>1:
@@ -179,9 +180,7 @@ class ArmorService(PlayerService):
             UpdateCharge(item, store - cost)
             changed[(armor_pos, slot)] = item
         if changed:
-            CF.CreateItem(self.player_id).SetPlayerAllItems(
-                {key: item.marshal() for key, item in (changed).items()},
-            )
+            SetPlayerItemsSuppressArmorSound(self.player_id, changed)
 
     def refresh(self):
         # type: () -> None

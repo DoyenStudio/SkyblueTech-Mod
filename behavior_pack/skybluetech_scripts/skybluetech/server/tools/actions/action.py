@@ -19,6 +19,7 @@ from ...machinery.utils.charge import (
     GetPowerCost,
     UpdateCharge,
 )
+from ...player.armor_utils import SetPlayerItemsSuppressArmorSound
 from .register import (
     armor_slots,
     item_pre_use_cbs,
@@ -176,9 +177,7 @@ def onArmorDurabilityChangedAfter(player_id, item_id, slot, durability_cost):
         MakeItemUseless(slot_item)
         if charge > 0:
             CF.CreateGame(LEVEL_ID).SetOneTipMessage(player_id, "护甲能量已耗尽")
-    CF.CreateItem(player_id).SetPlayerAllItems(
-        {key: item.marshal() for key, item in ({(ItemPosType.ARMOR, slot): slot_item}).items()},
-    )
+    SetPlayerItemsSuppressArmorSound(player_id, {(ItemPosType.ARMOR, slot): slot_item})
 
 
 @CraftItemOutputChangeServerEvent.Listen()

@@ -25,6 +25,18 @@ def GetOriginItemId(item_id):
     return item_id
 
 
+def _has_useless_flag(ud):
+    # type: (dict | None) -> bool
+    if ud is None or K_USELESS not in ud:
+        return False
+    return bool(nbt.ValueOf(ud[K_USELESS]))
+
+
+def IsUselessItem(item):
+    # type: (Item) -> bool
+    return item.id.endswith(USELESS_SUFFIX) or _has_useless_flag(item.userData)
+
+
 def MakeItemUseless(item):
     # type: (Item) -> bool
     """
@@ -38,19 +50,21 @@ def MakeItemUseless(item):
         bool: 是否在本次调用中新切换为耗尽形态(此前已是耗尽形态则返回 False)
     """
     ud = item.userData
-    if ud is not None and ud.get(K_USELESS):
+    if _has_useless_flag(ud):
         item.newItemName = GetUselessItemId(item.id)
+        item._orig.pop("itemName", None)
         return False
     origin_item_id = GetOriginItemId(item.id)
     if ud is None:
         ud = {}
     ud[K_ORIGIN_ITEM_ID] = nbt.String(origin_item_id)
-    ud[K_USELESS] = True
+    ud[K_USELESS] = nbt.Byte(True)
     # _useless 物品无耐久概念: 清除继承自原物品的耐久值与损伤标记, 避免残留耐久条。
     ud.pop("Damage", None)
     item.userData = ud
     item.durability = None
     item._orig.pop("durability", None)
+    item._orig.pop("itemName", None)
     item.newItemName = GetUselessItemId(origin_item_id)
     return True
 
@@ -70,6 +84,10 @@ def RecoverItemFromUseless(item):
     if origin_item_id is None:
         origin_item_id = GetOriginItemId(item.id)
     item.newItemName = origin_item_id
+    item._orig.pop("itemName", None)
+    if item.customTips in ("", "§c能量已耗尽"):
+        item.customTips = None
+        item._orig.pop("customTips", None)
     ud.pop(K_ORIGIN_ITEM_ID, None)
     ud.pop(K_USELESS, None)
     item.userData = ud

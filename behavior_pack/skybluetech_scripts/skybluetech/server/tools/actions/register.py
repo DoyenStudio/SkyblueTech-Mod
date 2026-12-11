@@ -6,7 +6,12 @@ from skybluetech_scripts.tooldelta.events.server import (
     ServerItemUseOnEvent,
 )
 from ...machinery.utils.charge import ChargeEnough, SetUpdateChargeCallback
-from .utils import GetUselessItemId, RecoverItemFromUseless, RecoverToolFromUseless
+from .utils import (
+    GetUselessItemId,
+    IsUselessItem,
+    RecoverItemFromUseless,
+    RecoverToolFromUseless,
+)
 
 # TYPE_CHECKING
 if 0>1:
@@ -33,7 +38,7 @@ def RegisterTool(item_id):
         ud = item.userData
         if ud is None:
             return
-        if ud.get("st:useless") and ChargeEnough(ud):
+        if IsUselessItem(item) and ChargeEnough(ud):
             RecoverToolFromUseless(item)
 
     SetUpdateChargeCallback(item_id, on_charge)
@@ -52,7 +57,7 @@ def RegisterArmor(item_id, slot):
         ud = item.userData
         if ud is None:
             return
-        if ud.get("st:useless") and ChargeEnough(ud):
+        if IsUselessItem(item) and ChargeEnough(ud):
             RecoverItemFromUseless(item)
 
     SetUpdateChargeCallback(item_id, on_charge)

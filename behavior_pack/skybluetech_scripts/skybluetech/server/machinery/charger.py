@@ -177,11 +177,20 @@ class Charger(Processor, OperationListener):
         charged_item = self.GetSlotItem(0)
         if charged_item is None:
             return
+        prev_item_id = charged_item.id
         self.store_rf, _in, self.charge_rf = ChargeItem(
             self.store_rf, charged_item, times=5
         )
         self.SyncChargeProgress()
         self.SetSlotItem(0, charged_item)
+        if charged_item.id != prev_item_id:
+            ChargerItemModelUpdate(
+                self.x,
+                self.y,
+                self.z,
+                charged_item.id,
+                charged_item.isEnchanted,
+            ).sendMulti(block_sync.get_players((self.dim, self.x, self.y, self.z)))
         if self.charge_rf >= self.charge_rf_max:
             if self.GetSlotItem(1) is None:
                 charge_item = self.GetSlotItem(0, get_user_data=True)

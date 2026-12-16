@@ -307,7 +307,11 @@ class VacuumFreezer(
         if target_machine is self:
             _, rest = self.AddFluid(fluid_id, volume)
         else:
-            _, rest = target_machine.OutputFluid(fluid_id, volume, target_slot, True)
+            amount = self._output_transfer_amount(source, target_machine.fluids[target_slot])
+            if amount < 1:
+                return
+            _, rejected = target_machine.OutputFluid(fluid_id, amount, target_slot, True)
+            rest = volume - (amount - rejected)
         moved = volume - rest
         if moved > 0:
             source.volume = rest

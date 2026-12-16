@@ -56,6 +56,11 @@ from .interfaces import (
     FluidOutputInterface,
     ItemInputInterface,
 )
+from skybluetech_scripts.skybluetech.server.machinery.utils.fluid_batch import (
+    advance_fluid_batches,
+)
+
+K_MUD_PROGRESS = "st:fermenter_mud_progress"
 
 EnergyInputInterface.AddExtraMachineId(FERMENTER_IDENUM.IO_ENERGY)
 FluidInputInterface.AddExtraMachineId(FERMENTER_IDENUM.IO_FLUID1)
@@ -389,6 +394,7 @@ class Fermenter(
                 self.recipe_id = 0
                 self.bacteria_hunger = 0
                 self.mud_vitality = 0
+                self.bdata[K_MUD_PROGRESS] = 0.0
                 return True
         return False
 
@@ -398,16 +404,32 @@ class Fermenter(
             return
         if self.getVolume() <= 0:
             return
-        self.mud_volume = max(
-            0, self.mud_volume - recipe.volume_reduce_rate * self.mud_volume
-        )
-        self.water_volume = max(
-            0, self.water_volume - recipe.volume_reduce_rate * self.water_volume
-        )
         gas_io = self.getGasOutIO()
         fluid_io = self.getFluidOutIO()
-        gas_io.OutputFluid(recipe.out_gas_id, self.getGasProduceRate(recipe), 0, True)
-        fluid_io.OutputFluid(recipe.out_fluid_id, self.getFluidProduceRate(recipe), 0, True)
+        gas, mud = gas_io.fluids[0], fluid_io.fluids[0]
+        if not gas.canMerge(recipe.out_gas_id) or not mud.canMerge(recipe.out_fluid_id):
+            return
+        # 原产率以扣料后的菌体体积为基准。每整 mB 沼泥与 10 mB 甲烷同步结算。
+        rate = self.getFluidProduceRate(recipe) * (1.0 - recipe.volume_reduce_rate)
+        if rate <= 0.0:
+            return
+        gas_per_mud = recipe.out_gas_rate / float(recipe.out_fluid_rate)
+        if gas_per_mud < 1 or gas_per_mud != int(gas_per_mud):
+            return
+        limit = min(
+            mud.max_volume - mud.volume,
+            (gas.max_volume - gas.volume) / gas_per_mud,
+        )
+        if recipe.volume_reduce_rate > 0:
+            limit = min(limit, rate / recipe.volume_reduce_rate)
+        amount = advance_fluid_batches(self.bdata, K_MUD_PROGRESS, rate, limit)
+        if not amount:
+            return
+        retained = max(0.0, 1.0 - recipe.volume_reduce_rate * amount / rate)
+        self.mud_volume *= retained
+        self.water_volume *= retained
+        gas_io.OutputFluid(recipe.out_gas_id, amount * gas_per_mud, 0, True)
+        fluid_io.OutputFluid(recipe.out_fluid_id, amount, 0, True)
 
     def updateVitality(self, recipe):
         # type: (FermenterRecipe) -> None

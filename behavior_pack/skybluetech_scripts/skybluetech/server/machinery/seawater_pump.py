@@ -33,9 +33,12 @@ from skybluetech_scripts.skybluetech.server.machinery.interfaces import EnergyIn
 from skybluetech_scripts.skybluetech.server.machinery.utils.achievement import (
     BUILD_SEAWATER_PUMP,
 )
+from skybluetech_scripts.skybluetech.server.machinery.utils.fluid_batch import split_progress
 
 
 EnergyInputInterface.AddExtraMachineId(SeawaterReservoir.IO_ENERGY)
+K_PUMP_PROGRESS = "st:pump_progress"
+K_UNPAID_TICKS = "st:pump_unpaid_ticks"
 
 
 @RegisterMachine
@@ -77,6 +80,8 @@ class SeawaterPump(MultiblockPortBindings, OperationListener, GUIControl, MultiB
         if self.fluids[0].volume > 0:
             return False
         self.bdata[K_OUTPUT_MODE] = mode
+        self.bdata[K_PUMP_PROGRESS] = 0.0
+        self.bdata[K_UNPAID_TICKS] = 0
         self.CallSync()
         return True
 
@@ -131,22 +136,35 @@ class SeawaterPump(MultiblockPortBindings, OperationListener, GUIControl, MultiB
             return
         tank = self.fluids[0]
         fluid_id = OUTPUT_MODE_FLUIDS[self.output_mode]
-        if tank.isFull() or tank.fluid_id not in (None, fluid_id):
+        space = int(tank.max_volume - tank.volume)
+        if space < 1 or self._output_per_tick <= 0 or tank.fluid_id not in (None, fluid_id):
             return
-        ticks = min(elapsed_ticks, int(self.store_rf // RUNNING_POWER))
+        pending = old_pending = self.bdata[K_UNPAID_TICKS] or 0
+        ticks = min(elapsed_ticks, int(self.store_rf // RUNNING_POWER) - pending)
         if ticks <= 0:
             return
-        # 产率可能为小数；在局部变量中沿用逐刻浮点加法，避免临近满槽多扣一刻。
-        volume = tank.volume
-        capacity = tank.max_volume
-        for step in range(1, ticks + 1):
-            volume += min(self._output_per_tick, capacity - volume)
-            if volume >= capacity:
-                ticks = step
+        # 慢 tick 合并前后按相同的工作刻数计费，凑够整 mB 才结清待付电量。
+        progress = old_progress = self.bdata[K_PUMP_PROGRESS] or 0.0
+        volume = paid_ticks = 0
+        for _ in range(ticks):
+            pending += 1
+            whole, progress = split_progress(progress + self._output_per_tick)
+            if not whole:
+                continue
+            paid_ticks += pending
+            pending = 0
+            volume += whole
+            if volume >= space:
+                volume = space
+                progress = 0.0
                 break
-        self.ReducePower(RUNNING_POWER * ticks)
-        if volume > tank.volume:
-            self.OutputFluid(fluid_id, volume - tank.volume, 0, True)
+        if progress != old_progress:
+            self.bdata[K_PUMP_PROGRESS] = progress
+        if pending != old_pending:
+            self.bdata[K_UNPAID_TICKS] = pending
+        if volume:
+            self.ReducePower(RUNNING_POWER * paid_ticks)
+            self.OutputFluid(fluid_id, volume, 0, True)
 
     def _seawater_pump_on_structure_changed(self, ok):
         # type: (bool) -> None

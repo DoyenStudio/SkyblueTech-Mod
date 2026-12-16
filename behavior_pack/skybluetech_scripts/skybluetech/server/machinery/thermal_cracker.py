@@ -7,7 +7,6 @@ from skybluetech_scripts.skybluetech.common.define.id_enum import Machinery
 from skybluetech_scripts.skybluetech.common.machinery_def.thermal_cracker import (
     CHAMBER_HEAT_CAPACITY, FLUID_SLOT_MAX_VOLUMES, K_BATCH, K_BATCH_PROGRESS, K_BATCH_WORK, recipes,
 )
-from skybluetech_scripts.skybluetech.common.machinery_def.basic.multi_fluid_container import FLUID_VOLUME_EPSILON
 from skybluetech_scripts.skybluetech.common.mini_jei.core import CategoryType
 from skybluetech_scripts.skybluetech.common.mini_jei.machinery.thermal_cracker import ThermalCrackerRecipe
 from skybluetech_scripts.skybluetech.server.machinery.basic import GUIControl, HeatCtrl, MultiFluidContainer
@@ -15,6 +14,9 @@ from skybluetech_scripts.skybluetech.server.machinery.basic.fluid_output_faces i
 from skybluetech_scripts.skybluetech.server.machinery.basic.upgrade_control import ItemUpgradeControl
 from skybluetech_scripts.skybluetech.server.machinery.basic.work_renderer import WorkRenderer
 from skybluetech_scripts.skybluetech.server.machinery.core import RegisterMachine
+from skybluetech_scripts.skybluetech.server.machinery.utils.fluid_batch import (
+    advance_fluid_batches, fluid_batch_count,
+)
 from skybluetech_scripts.tooldelta.define import Item
 from skybluetech_scripts.tooldelta.extensions.facing_utils import RelativeFacingStrEnum
 
@@ -183,28 +185,41 @@ class ThermalCracker(FluidOutputFaces, WorkRenderer, GUIControl, ItemUpgradeCont
         return 0
 
     def _commit_recipe(self, recipe):
-        scale = recipe.speed_at(self.kelvin) / float(recipe.tick_duration)
-        scale = min(scale, (self.heat_value - self.heat_capacity * recipe.min_temperature) / recipe.heat_cost)
-        for i, (fluid_id, volume) in enumerate(recipe.input_fluids):
-            scale = min(scale, self.fluids[i].volume / volume)
-        if any(volume * scale <= FLUID_VOLUME_EPSILON
-               for _, volume in recipe.input_fluids + recipe.output_fluids):
+        speed = recipe.speed_at(self.kelvin)
+        if speed <= 0.0:
+            return flags.DEACTIVE_FLAG_NO_RECIPE
+        # 树油工艺每两满速刻结算 1 + 2 -> 4 + 1，两个出口必须同时可写。
+        count = fluid_batch_count(v for _, v in recipe.input_fluids + recipe.output_fluids)
+        heat = recipe.heat_cost / float(count)
+        limit = (self.heat_value - self.heat_capacity * recipe.min_temperature) / heat
+        for i, (_, volume) in enumerate(recipe.input_fluids):
+            limit = min(limit, self.fluids[i].volume / (volume // count))
+        if limit < 1:
             return flags.DEACTIVE_FLAG_NO_RECIPE
         for i, (fluid_id, volume) in enumerate(recipe.output_fluids, 2):
             target = self.fluids[i]
             if target.fluid_id not in (None, fluid_id):
                 return flags.DEACTIVE_FLAG_FLUID_NOT_MATCH
-            if target.max_volume - target.volume < volume * scale:
+            limit = min(limit, (target.max_volume - target.volume) / (volume // count))
+            if limit < 1:
                 return flags.DEACTIVE_FLAG_FLUID_FULL
-        # Commit all four inventories and heat before notifying any observers.
-        for i, (fluid_id, volume) in enumerate(recipe.input_fluids):
-            self.fluids[i].volume -= volume * scale
-        for i, (fluid_id, volume) in enumerate(recipe.output_fluids, 2):
+        key = "st:cracker_progress:" + ":".join(fid for fid, _ in recipe.input_fluids)
+        batches = advance_fluid_batches(
+            self.bdata, key, speed, limit, recipe.tick_duration / float(count)
+        )
+        if not batches:
+            return 0
+        # 四槽和热量一起提交后再通知观察者。
+        inputs = [(fid, volume // count * batches) for fid, volume in recipe.input_fluids]
+        outputs = [(fid, volume // count * batches) for fid, volume in recipe.output_fluids]
+        for i, (_, volume) in enumerate(inputs):
+            self.fluids[i].volume -= volume
+        for i, (fluid_id, volume) in enumerate(outputs, 2):
             self.fluids[i].fluid_id = fluid_id
-            self.fluids[i].volume += volume * scale
-        self.heat_value -= recipe.heat_cost * scale
-        for i, (fluid_id, volume) in enumerate(recipe.input_fluids):
-            self._on_reduced_fluid(i, fluid_id, volume * scale, True)
-        for i, (fluid_id, volume) in enumerate(recipe.output_fluids, 2):
-            self._on_added_fluid(i, fluid_id, volume * scale, True)
+            self.fluids[i].volume += volume
+        self.heat_value -= heat * batches
+        for i, (fluid_id, volume) in enumerate(inputs):
+            self._on_reduced_fluid(i, fluid_id, volume, True)
+        for i, (fluid_id, volume) in enumerate(outputs, 2):
+            self._on_added_fluid(i, fluid_id, volume, True)
         return 0

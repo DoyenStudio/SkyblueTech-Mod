@@ -13,7 +13,6 @@ from ...common.machinery_def.distillation_chamber import (
 from ...common.machinery_def.distillation_chamber import (
     recipes as Recipes,
 )
-from ...common.machinery_def.basic.multi_fluid_container import FLUID_VOLUME_EPSILON
 from .basic import (
     GUIControl,
     HeatCtrl,
@@ -22,6 +21,9 @@ from .basic import (
 )
 from .core import RegisterMachine
 from .basic.multi_fluid_container import FluidSlotServer
+from skybluetech_scripts.skybluetech.server.machinery.utils.distillation import (
+    advance_distillation, remaining_feed,
+)
 
 TICKS_PER_SECOND = 20
 
@@ -29,7 +31,7 @@ recipes_collection = {}  # type: dict[str, list[DistillationChamberRecipe]]
 for recipe in Recipes:
     recipes_collection.setdefault(recipe.collection_name, []).append(recipe)
 
-# 没有产出的原因 (互斥): 缺少输入 / 温度不在任何配方范围内 / 产出槽放不下
+# 停机原因互斥，尚在累积进度时保持运行。
 IDLE_FLAGS = (
     flags.DEACTIVE_FLAG_NO_INPUT,
     flags.DEACTIVE_FLAG_NO_RECIPE,
@@ -87,13 +89,13 @@ class DistillationChamber(ItemContainer, GUIControl, MultiFluidContainer, HeatCt
 
     def set_idle_reason(self, reason):
         # type: (int) -> None
-        "本 tick 没有产出的原因 (0 = 正常产出); 只在原因变化时改停机标志, 状态灯与提示圈随之更新。"
+        "仅在停机原因变化时更新状态灯与提示圈。"
         for flag in IDLE_FLAGS:
             self.UpdateDeactiveFlag(flag, flag == reason)
 
     def work_once(self):
         # type: () -> int
-        "尝试蒸馏一次, 返回没能产出的原因 (IDLE_FLAGS 之一, 0 = 已产出)。"
+        "尝试蒸馏一次，返回停机原因，0 表示已推进或完成加工。"
         in_fluid = self.fluids[0]
         out_fluid = self.fluids[1]
         input_fluid_id = in_fluid.fluid_id
@@ -121,30 +123,22 @@ class DistillationChamber(ItemContainer, GUIControl, MultiFluidContainer, HeatCt
 
     def work_with_recipe(self, rcp, in_fluid, out_fluid):
         # type: (DistillationChamberRecipe, FluidSlotServer, FluidSlotServer) -> int
-        plan = rcp.evaluate(self.kelvin)
-        consume = plan.feed_volume
-        produce = plan.output_volumes[0]
-        heat_cost = plan.heat_cost
-        # 最后一份按当前温度的实际收率结算，包括槽位即将清零的微量余料。
-        if in_fluid.volume - consume <= FLUID_VOLUME_EPSILON:
-            consume = in_fluid.volume
-            produce = consume * (produce / plan.feed_volume)
-            heat_cost = produce * rcp.heat_per_produce
-        if rcp.max_temperature == rcp.fit_temperature:
-            available_heat = self.heat_value - self.heat_capacity * rcp.min_temperature
-            if heat_cost > available_heat:
-                return flags.DEACTIVE_FLAG_NO_RECIPE
-        if out_fluid.volume + produce <= FLUID_VOLUME_EPSILON:
+        rate = rcp.evaluate(self.kelvin)
+        if rate is None:
             return flags.DEACTIVE_FLAG_NO_RECIPE
-        if out_fluid.fluid_id not in (None, rcp.produce_matter):
-            return flags.DEACTIVE_FLAG_FLUID_NOT_MATCH
-        if out_fluid.max_volume - out_fluid.volume < produce:
-            return flags.DEACTIVE_FLAG_FLUID_FULL
+        available_heat = self.heat_value
+        if rcp.max_temperature == rcp.fit_temperature:
+            available_heat -= self.heat_capacity * rcp.min_temperature
+        reason, plan = advance_distillation(
+            self, rcp, rate, in_fluid, (out_fluid,), available_heat
+        )
+        if plan is None:
+            return reason
         input_fluid_id = in_fluid.fluid_id
-        in_fluid.volume -= consume
+        produce = plan.output_volumes[0]
+        in_fluid.volume = remaining_feed(rcp, in_fluid.volume, plan)
         self._produce_accum += produce
-        self.heat_value -= heat_cost
+        self.heat_value -= plan.heat_cost
         self.OutputFluid(rcp.produce_matter, produce, 1, True)
-        if consume > 0:
-            self._on_reduced_fluid(0, input_fluid_id, consume, True)
+        self._on_reduced_fluid(0, input_fluid_id, plan.feed_volume, True)
         return 0

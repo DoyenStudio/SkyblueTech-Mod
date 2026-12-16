@@ -155,6 +155,11 @@ class MultiblockProcessingPorts(MultiblockPortBindings):
         if item is None or item.count < before:
             self.SetSlotItem(1, item)
 
+    @staticmethod
+    def _output_transfer_amount(source, target):
+        # 旧库存可能有小数空位，不能在出料时把整批产物再次拆成小数。
+        return int(min(source.volume, target.max_volume - target.volume))
+
     def _move_fluid(self, source_machine, source_slot, target_machine, target_slot):
         source = source_machine.fluids[source_slot]
         target = target_machine.fluids[target_slot]
@@ -163,7 +168,10 @@ class MultiblockProcessingPorts(MultiblockPortBindings):
             return
         if not target.canMerge(fluid_id):
             return
-        amount = min(source.volume, target.max_volume - target.volume)
+        if source_machine is self:
+            amount = self._output_transfer_amount(source, target)
+        else:
+            amount = min(source.volume, target.max_volume - target.volume)
         if amount <= 0:
             return
         # 两端先写完再通知；同步流体回调不能观察到只有一端完成的转移。

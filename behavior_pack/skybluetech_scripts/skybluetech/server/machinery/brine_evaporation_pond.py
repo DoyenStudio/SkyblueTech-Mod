@@ -25,6 +25,10 @@ from skybluetech_scripts.skybluetech.server.machinery.interfaces import (
     FluidOutputInterface,
     HeatInputInterface,
 )
+from skybluetech_scripts.skybluetech.server.machinery.utils.fluid_batch import (
+    advance_fluid_batches,
+    whole_output,
+)
 
 
 FluidInputInterface.AddExtraMachineId(BrineEvaporationPond.IO_FLUID1)
@@ -198,10 +202,11 @@ class BrineEvaporationPondController(MultiblockPortBindings, GUIControl, MultiBl
             return
         self._working = True
         try:
-            for fluid_id in sorted(self._collect_fluid_volumes(self._input_ios)):
+            volumes = self._collect_fluid_volumes(self._input_ios)
+            for fluid_id in sorted(volumes):
                 for recipe in recipes_collection.get(fluid_id, ()):
                     # 同种原料跨口使用；整个池一 tick 最多处理一条配方。
-                    if self.work_with_recipe(recipe):
+                    if self.work_with_recipe(recipe, volumes[fluid_id]):
                         return
         finally:
             self._working = False
@@ -221,7 +226,8 @@ class BrineEvaporationPondController(MultiblockPortBindings, GUIControl, MultiBl
             remaining -= taken
             if remaining <= 0.0:
                 break
-        return updates if remaining <= 0.0 else None
+        # 总量已预检，逐口减法有时会多出约 1e-15 mB 的浮点余差。
+        return updates if remaining <= FLUID_VOLUME_EPSILON else None
 
     def _plan_fluid_production(self, fluid_id, volume):
         # 优先填已有同种产物的口，再用空口；异种液体占用的空间不计入。
@@ -234,28 +240,30 @@ class BrineEvaporationPondController(MultiblockPortBindings, GUIControl, MultiBl
             fluid = machine.fluids[0]
             if not fluid.canMerge(fluid_id):
                 continue
-            added = min(fluid.max_volume - fluid.volume, remaining)
-            new_volume = fluid.volume + added
-            # 槽位会把 <= epsilon 的液量清空，不能把这种写入视为成功。
-            if added <= 0.0 or new_volume <= FLUID_VOLUME_EPSILON:
+            # 旧槽可能还剩小数空位，跨口分配时每个口也只写整 mB。
+            added = int(min(fluid.max_volume - fluid.volume, remaining))
+            if added < 1:
                 continue
-            updates.append((machine, new_volume, added))
+            updates.append((machine, fluid.volume + added, added))
             remaining -= added
             if remaining <= 0.0:
                 break
         return updates if remaining <= 0.0 else None
 
-    def work_with_recipe(self, recipe):
-        if self.kelvin <= recipe.min_temperature:
+    def work_with_recipe(self, recipe, available=None):
+        if self.kelvin <= recipe.min_temperature or recipe.produce < 1:
             return False
-        rate = min(
-            1.0,
-            float(self.kelvin - recipe.min_temperature)
-            / (recipe.fit_temperature - recipe.min_temperature),
-        )
-        consume = recipe.consume * rate
-        produce = recipe.produce * rate
-        heat_cost = recipe.heat_cost * rate
+        if available is None:
+            available = self._collect_fluid_volumes(self._input_ios).get(
+                recipe.collection_name, 0.0
+            )
+        # 正常按整批结算；尾料只取能换出整 mB 的部分，不足 1 mB 留待补料。
+        produce = whole_output(min(available, recipe.consume), recipe.consume, recipe.produce)
+        if produce < 1:
+            return False
+        scale = produce / float(recipe.produce)
+        consume = min(available, recipe.consume * scale)
+        heat_cost = recipe.heat_cost * scale
         if self.heat_value < heat_cost:
             return False
         input_updates = self._plan_fluid_consumption(recipe.collection_name, consume)
@@ -264,6 +272,16 @@ class BrineEvaporationPondController(MultiblockPortBindings, GUIControl, MultiBl
         output_updates = self._plan_fluid_production(recipe.produce_matter, produce)
         if output_updates is None:
             return False
+
+        rate = min(
+            1.0,
+            float(self.kelvin - recipe.min_temperature)
+            / (recipe.fit_temperature - recipe.min_temperature),
+        )
+        key = "st:pond_progress:" + recipe.collection_name
+        if not advance_fluid_batches(self.bdata, key, rate, 1, scale):
+            # 本 tick 已推进本配方，不能再推进另一条。
+            return True
 
         # 全部库存与热量先提交，再发送回调，避免回调看到半完成的加工。
         for machine, new_volume, taken in input_updates:

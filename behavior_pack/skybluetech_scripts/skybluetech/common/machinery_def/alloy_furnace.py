@@ -1,9 +1,10 @@
 # coding=utf-8
 #
-from ..define.id_enum import Machinery, Ingots, DEACTIVATION_REDSTONE
+from ..define.id_enum import Machinery, Ingots, DEACTIVATION_REDSTONE, REDSTONEFLUX_CORE
 from ..define.tag_enum.items import DustTag, IngotTag
 from ..mini_jei.core import RecipesCollection
 from ..mini_jei.machinery.alloy_furnace import (
+    AlloyFurnaceRecipe,
     MachineRecipe,
     Input,
     Output,
@@ -185,5 +186,17 @@ recipes = RecipesCollection(
             3: Input(DustTag.OBSIDIAN, is_tag=True),
         },
         {4: Output(Ingots.ENHANCED_ALLOY, 1)},
+    ),
+    AlloyFurnaceRecipe(
+        {0: Input("minecraft:redstone"), 2: Input(DEACTIVATION_REDSTONE)},
+        {4: Output(REDSTONEFLUX_CORE, 2)},
+        power_cost=40,
+        tick_duration=160,
+    ),
+    AlloyFurnaceRecipe(
+        {0: Input("minecraft:iron_ingot")},
+        {4: Output(Ingots.REFINED_IRON, 1)},
+        power_cost=50,
+        tick_duration=160,
     ),
 )  # type: RecipesCollection[MachineRecipe]

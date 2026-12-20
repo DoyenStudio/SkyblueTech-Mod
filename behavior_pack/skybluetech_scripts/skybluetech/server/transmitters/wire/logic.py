@@ -115,7 +115,8 @@ def onNetworkTick(network):
     network.run_ticks += 1
     if network.run_ticks >= 4:
         network.run_ticks = 0
-        network.power_through_avg = network.power_through_sum / 4.0
+        # 电网每 5 tick 传输一次，4 次累计电量即为一游戏秒的流量（RF/s）。
+        network.power_through_avg = network.power_through_sum
         network.power_through_sum = 0.0
 
 

@@ -14,7 +14,7 @@ K_SPEED = "st:melting_speed"
 K_DURATION = "st:melting_duration"
 K_OVERHEATED = "st:melting_overheated"
 
-# 沿用原熔化仓草稿的松香配方；耗热单位为 RF热/mB，可逐配方设置。
+# 沿用原熔化仓草稿的松香配方；耗热单位为 J/mB，可逐配方设置。
 recipes = RecipesCollection(
     Machinery.HEAT_MELTING_CHAMBER,
     HeatMeltingChamberRecipe(

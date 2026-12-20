@@ -52,7 +52,7 @@ def _Decorate(sb_recipe, parts):  # type: (any, dict) -> None
     if low is not None:
         conditions.append("§7最低温度： §f" + Kelvin(low))
     if heat:
-        conditions.append("§7最适温度下每次耗热： §f%s RF" % _Number(heat))
+        conditions.append("§7最适温度下每次耗热： §f%s J" % _Number(heat))
     data["conditions"] = conditions
 
 

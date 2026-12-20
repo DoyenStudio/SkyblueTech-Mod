@@ -29,7 +29,7 @@ def Decorate(sb_recipe, parts):  # type: (any, dict) -> None
             "§7起步温度： §f> %d K" % min_temperature,
             "§7满速以上进出料率同比封顶",
             "§7配方用量满速耗时： §f%d tick" % sb_recipe.tick_duration,
-            "§7配方用量热耗： §f%g RF热" % (sb_recipe.produce * sb_recipe.heat_per_produce),
+            "§7配方用量热耗： §f%g J" % (sb_recipe.produce * sb_recipe.heat_per_produce),
         ])
     else:
         conditions.append("§7温度范围： §f%d ~ %d K" % (min_temperature, max_temperature))

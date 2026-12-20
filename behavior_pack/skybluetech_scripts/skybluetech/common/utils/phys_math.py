@@ -8,13 +8,13 @@ class Thermal:
     # 标准环境温度，单位 K。
 
     HEAT_CAPACITY = 1.0  # type: float
-    # 热容，单位 RF/K。用于在热值 H 与开尔文温度 T 之间换算：
+    # 热容，单位 J/K。用于在热值 H 与开尔文温度 T 之间换算：
     # H = HEAT_CAPACITY * T
     # T = H / HEAT_CAPACITY
 
     ENV_HEAT = HEAT_CAPACITY * STD_ENV_KELVIN  # type: float
-    # 环境温度对应的绝对热值，单位 RF。
-    # 默认 HEAT_CAPACITY=1.0 时，ENV_HEAT = 300.0 RF。
+    # 环境温度对应的绝对热值，单位 J。
+    # 默认 HEAT_CAPACITY=1.0 时，ENV_HEAT = 300.0 J。
 
     MIN_HEAT = 1e-3  # type: float
     # 允许的最小热值，避免出现 0K 导致除零。
@@ -23,17 +23,17 @@ class Thermal:
     # 通用极小值，用于避免除零。
 
     MAX_HEAT_POWER = 2147483647.0  # type: float
-    # 加热或移热的最大功率，单位 RF/t。
+    # 加热或移热的最大功率，单位 J/t。
 
     MAX_COOL_POWER = 2147483647.0  # type: float
-    # 主动冷却时每 tick 最大移热速率，单位 RF/t。
+    # 主动冷却时每 tick 最大移热速率，单位 J/t。
 
     THERMAL_CONDUCTANCE = 0.1  # type: float
-    # 热交换系数，单位 RF/(tick*K)。
+    # 热交换系数，单位 J/(tick*K)。
     # 数值越大，热物体与机器之间换热越快。
 
     ELECTRIC_PER_HEAT = 10.0  # type: float
-    # 电→热单价：每 1 RF 热量需要的 RF 电，即电热转换效率 10%。
+    # 电→热单价：每 1 J 热量需要的 RF 电，即电热转换效率 10%。
     #
     # 这是本包电与热互换的唯一标准量，所有耗电产热的机器都按它计费（见
     # `HeatCtrl.electric_per_heat` 与 `Thermal.ElectricCostOfHeat`）。想调整个包的热力
@@ -46,12 +46,12 @@ class Thermal:
     # 制冷参照温度，单位 K。
     #
     # 电与热两个方向的单价在这一点闭合：制冷机在这里的局部 COP 应当等于
-    # `COOL_REFERENCE_COP`，也就是搬走 1 RF 热量与加热 1 RF 热量同价。各制冷机用自己
+    # `COOL_REFERENCE_COP`，也就是搬走 1 J 热量与加热 1 J 热量同价。各制冷机用自己
     # 的冷头效率与蒸发温差去命中它（见 `VacuumFreezer`）；偏离这个温度之后单价按卡诺
     # 曲线浮动：更冷更贵，更热更便宜。见 `CoolCOP` 与 `CoolElectricPerHeat`。
 
     COOL_REFERENCE_COP = 1.0 / ELECTRIC_PER_HEAT  # type: float
-    # 制冷参照 COP，即 `1 / ELECTRIC_PER_HEAT`（0.1）：每 1 RF 电搬走 0.1 RF 热。
+    # 制冷参照 COP，即 `1 / ELECTRIC_PER_HEAT`（0.1）：每 1 RF 电搬走 0.1 J。
 
     class HeatToTargetResult:
         # type: (...) -> None
@@ -59,12 +59,12 @@ class Thermal:
         HeatToTarget 的返回结果。
 
         Attributes:
-            required_power (float): 理论上需要的功率，单位 RF/t。
+            required_power (float): 理论上需要的功率，单位 J/t。
                 正数表示需要加热，负数表示需要移热。
-            actual_power (float): 本 tick 实际执行的功率，单位 RF/t。
-            delta_heat (float): 本 tick 热值变化量，单位 RF。
+            actual_power (float): 本 tick 实际执行的功率，单位 J/t。
+            delta_heat (float): 本 tick 热值变化量，单位 J。
                 正数表示内能增加，负数表示内能减少。
-            H_next (float): 下一 tick 的绝对热值，单位 RF。
+            H_next (float): 下一 tick 的绝对热值，单位 J。
         """
 
         def __init__(self, required_power, actual_power, delta_heat, H_next):
@@ -80,8 +80,8 @@ class Thermal:
         ExchangeCarnot 的返回结果。
 
         Attributes:
-            H_hot_next (float): 热物体下一 tick 的绝对热值，单位 RF。
-            H_cold_next (float): 机器下一 tick 的绝对热值，单位 RF。
+            H_hot_next (float): 热物体下一 tick 的绝对热值，单位 J。
+            H_cold_next (float): 机器下一 tick 的绝对热值，单位 J。
             rf_out (float): 本 tick 产出的 RF 值。
         """
 
@@ -97,8 +97,8 @@ class Thermal:
         ActiveCool 的返回结果。
 
         Attributes:
-            H_next (float): 下一 tick 的绝对热值，单位 RF。
-            Q_removed (float): 本 tick 减少的热量值，单位 RF。
+            H_next (float): 下一 tick 的绝对热值，单位 J。
+            Q_removed (float): 本 tick 减少的热量值，单位 J。
             energy_used (float): 本 tick 消耗的 RF 能量。
                 低于环境温度的部分按卡诺制冷机计费，温度越低越贵。
         """
@@ -115,7 +115,7 @@ class Thermal:
         TickMachine 的返回结果。
 
         Attributes:
-            H_next (float): 机器下一 tick 的绝对热值，单位 RF。
+            H_next (float): 机器下一 tick 的绝对热值，单位 J。
             hot_object_H_next (float | None): 热物体下一 tick 的绝对热值。
                 如果未提供热物体，则为 None。
             rf_out (float): 本 tick 热交换产出的 RF。
@@ -135,9 +135,9 @@ class Thermal:
         纯热传导的返回结果。
 
         Attributes:
-            H_hot_next (float): 热物体下一 tick 的绝对热值，单位 RF。
-            H_cold_next (float): 冷物体下一 tick 的绝对热值，单位 RF。
-            Q_transferred (float): 本 tick 从热物体传到冷物体的热量，单位 RF。
+            H_hot_next (float): 热物体下一 tick 的绝对热值，单位 J。
+            H_cold_next (float): 冷物体下一 tick 的绝对热值，单位 J。
+            Q_transferred (float): 本 tick 从热物体传到冷物体的热量，单位 J。
         """
 
         def __init__(self, H_hot_next, H_cold_next, Q_transferred):
@@ -160,10 +160,10 @@ class Thermal:
         这样只需要给这一台机器传参, 不必动全局常量, 其他机器完全不受影响。
 
         Args:
-            capacity (float, optional): 热容，单位 RF/K。
+            capacity (float, optional): 热容，单位 J/K。
 
         Returns:
-            float: 归一化后的热容，单位 RF/K。
+            float: 归一化后的热容，单位 J/K。
         """
         return float(Thermal.HEAT_CAPACITY if capacity is None else capacity)
 
@@ -174,8 +174,8 @@ class Thermal:
         将绝对热值转换为开尔文温度。
 
         Args:
-            heat_value (float): 绝对热值，单位 RF。
-            capacity (float, optional): 热容，单位 RF/K。
+            heat_value (float): 绝对热值，单位 J。
+            capacity (float, optional): 热容，单位 J/K。
                 默认为 Thermal.HEAT_CAPACITY。
 
         Returns:
@@ -191,11 +191,11 @@ class Thermal:
 
         Args:
             kelvin (float): 开尔文温度，单位 K。
-            capacity (float, optional): 热容，单位 RF/K。
+            capacity (float, optional): 热容，单位 J/K。
                 默认为 Thermal.HEAT_CAPACITY。
 
         Returns:
-            float: 绝对热值，单位 RF。
+            float: 绝对热值，单位 J。
         """
         return Thermal.NormalizeCapacity(capacity) * float(kelvin)
 
@@ -207,11 +207,11 @@ class Thermal:
 
         Args:
             rf (float): 电费，单位 RF。
-            electric_per_heat (float, optional): 电→热单价，单位 RF电/RF热。
+            electric_per_heat (float, optional): 电→热单价，单位 RF电/J。
                 默认为全局标准 `Thermal.ELECTRIC_PER_HEAT`。
 
         Returns:
-            float: 热量，单位 RF。
+            float: 热量，单位 J。
         """
         if electric_per_heat is None:
             electric_per_heat = Thermal.ELECTRIC_PER_HEAT
@@ -224,8 +224,8 @@ class Thermal:
         把热量换算成电费，即 `HeatFromElectric` 的逆运算。
 
         Args:
-            heat (float): 热量，单位 RF。
-            electric_per_heat (float, optional): 电→热单价，单位 RF电/RF热。
+            heat (float): 热量，单位 J。
+            electric_per_heat (float, optional): 电→热单价，单位 RF电/J。
                 默认为全局标准 `Thermal.ELECTRIC_PER_HEAT`。
 
         Returns:
@@ -239,9 +239,9 @@ class Thermal:
     def CoolCOP(T_body, T_hot=None, eta=1.0, approach=0.0):
         # type: (float, float | None, float, float) -> float
         """
-        制冷机在仓温 `T_body` 处的局部卡诺 COP：每 1 RF 电搬走多少 RF 热。
+        制冷机在仓温 `T_body` 处的局部卡诺 COP：每 1 RF 电搬走多少 J。
 
-        单价（每搬走 1 RF 热量的电费）就是它的倒数，与加热侧的 `ELECTRIC_PER_HEAT`
+        单价（每搬走 1 J 热量的电费）就是它的倒数，与加热侧的 `ELECTRIC_PER_HEAT`
         同量纲，见 `CoolElectricPerHeat`。制冷机的总电费沿温区积分，见 `ActiveCool`：
 
             - 冷头必须比被冷却物更冷才能吸热，蒸发温度取 `T_body - approach`；
@@ -256,7 +256,7 @@ class Thermal:
             approach (float, optional): 蒸发器温差，单位 K。
 
         Returns:
-            float: 局部 COP，单位 RF热/RF电；不需要做功时为 inf。
+            float: 局部 COP，单位 J/RF电；不需要做功时为 inf。
         """
         if T_hot is None:
             T_hot = Thermal.STD_ENV_KELVIN
@@ -272,7 +272,7 @@ class Thermal:
     def CoolElectricPerHeat(T_body, T_hot=None, eta=1.0, approach=0.0):
         # type: (float, float | None, float, float) -> float
         """
-        制冷的单价：在仓温 `T_body` 处搬走 1 RF 热量要花多少 RF 电。
+        制冷的单价：在仓温 `T_body` 处搬走 1 J 热量要花多少 RF 电。
 
         即 `1 / CoolCOP(...)`，与加热侧的 `ELECTRIC_PER_HEAT` 是同一种量，两者在
         `COOL_REFERENCE_KELVIN` 上相等。不需要做功时为 0，够不到绝对零度时为 inf。
@@ -284,7 +284,7 @@ class Thermal:
             approach (float, optional): 蒸发器温差，单位 K。
 
         Returns:
-            float: 单价，单位 RF电/RF热。
+            float: 单价，单位 RF电/J。
         """
         cop = Thermal.CoolCOP(T_body, T_hot=T_hot, eta=eta, approach=approach)
         if cop == float("inf"):
@@ -319,12 +319,12 @@ class Thermal:
         给定期望温度和当前热值，计算所需功率以及单 tick 内热值变化。
 
         Args:
-            H (float): 机器当前绝对热值，单位 RF。
+            H (float): 机器当前绝对热值，单位 J。
             target_T (float): 期望达到的开尔文温度，单位 K。
-            max_power (float, optional): 最大加热/移热功率，单位 RF/t。
+            max_power (float, optional): 最大加热/移热功率，单位 J/t。
                 默认为 Thermal.MAX_HEAT_POWER。
             dt (float, optional): 时间步长，单位 tick，默认 1.0。
-            capacity (float, optional): 热容，单位 RF/K。
+            capacity (float, optional): 热容，单位 J/K。
                 默认为 Thermal.HEAT_CAPACITY。
 
         Returns:
@@ -366,13 +366,13 @@ class Thermal:
         热量从热物体流向机器，同时一部分热量转化为 RF 输出。
 
         Args:
-            H_hot (float): 热物体的绝对热值，单位 RF。
-            H_cold (float): 机器的绝对热值，单位 RF。
-            capacity_hot (float, optional): 热物体的热容，单位 RF/K。
+            H_hot (float): 热物体的绝对热值，单位 J。
+            H_cold (float): 机器的绝对热值，单位 J。
+            capacity_hot (float, optional): 热物体的热容，单位 J/K。
                 默认为 Thermal.HEAT_CAPACITY。
-            capacity_cold (float, optional): 机器的热容，单位 RF/K。
+            capacity_cold (float, optional): 机器的热容，单位 J/K。
                 默认为 Thermal.HEAT_CAPACITY。
-            conductance (float, optional): 热交换系数，单位 RF/(tick*K)。
+            conductance (float, optional): 热交换系数，单位 J/(tick*K)。
                 默认为 Thermal.THERMAL_CONDUCTANCE。
             dt (float, optional): 时间步长，单位 tick，默认 1.0。
 
@@ -444,9 +444,9 @@ class Thermal:
         便宜到不耗电(起点正好是环境温度时 COP 为无穷)，步长越大越省电，与物理相反。
 
         Args:
-            H (float): 被冷却物当前的绝对热值，单位 RF。
+            H (float): 被冷却物当前的绝对热值，单位 J。
             target_T (float): 期望达到的开尔文温度，单位 K。
-            max_cool (float, optional): 每 tick 最大移热速率，单位 RF/t。
+            max_cool (float, optional): 每 tick 最大移热速率，单位 J/t。
                 默认为 Thermal.MAX_COOL_POWER。
             dt (float, optional): 时间步长，单位 tick，默认 1.0。
             eta (float, optional): 冷头效率，相对理想卡诺，取值 (0, 1]，默认 1.0。
@@ -454,7 +454,7 @@ class Thermal:
                 换热器不可能零温差，取 0 相当于直接拿被冷却物的温度当蒸发温度。
             T_cold_floor (float, optional): 蒸发温度下限，单位 K。
                 默认为 Thermal.MIN_HEAT，避免绝对零度附近出现除零。
-            capacity (float, optional): 被冷却物的热容，单位 RF/K。
+            capacity (float, optional): 被冷却物的热容，单位 J/K。
                 默认为 Thermal.HEAT_CAPACITY。热容越大, 同样的降温幅度要搬走更多
                 热量, 因此也更费电。
 
@@ -525,12 +525,12 @@ class Thermal:
                 - 当前温度低于目标温度时，执行加热。
 
         Args:
-            H (float): 机器当前绝对热值，单位 RF。
+            H (float): 机器当前绝对热值，单位 J。
             target_T (float, optional): 期望达到的开尔文温度，单位 K。
                 为 None 时不进行温度控制。
-            hot_object_H (float, optional): 热物体的绝对热值，单位 RF。
+            hot_object_H (float, optional): 热物体的绝对热值，单位 J。
                 为 None 时不进行热交换做功。
-            capacity (float, optional): 本机热容，单位 RF/K。
+            capacity (float, optional): 本机热容，单位 J/K。
                 默认为 Thermal.HEAT_CAPACITY。
 
         Returns:
@@ -575,17 +575,17 @@ class Thermal:
 
         方向按温度判断: 要求 `H_hot / capacity_hot` 大于 `H_cold / capacity_cold`, 即
         `H_hot` 那一侧确实更热。两侧热容可以不同, 所以不能比热值 —— 热容大的机器在
-        300K 就有几百 RF 热值, 一比热值就会被误判成更热的那一方。
+        300K 就有几百 J 热值, 一比热值就会被误判成更热的那一方。
         与 ExchangeCarnot 不同，本函数不产出 RF，仅让两侧温度趋近。
 
         Args:
-            H_hot (float): 热物体的绝对热值，单位 RF。
-            H_cold (float): 冷物体的绝对热值，单位 RF。
-            capacity_hot (float, optional): 热物体的热容，单位 RF/K。
+            H_hot (float): 热物体的绝对热值，单位 J。
+            H_cold (float): 冷物体的绝对热值，单位 J。
+            capacity_hot (float, optional): 热物体的热容，单位 J/K。
                 默认为 Thermal.HEAT_CAPACITY。
-            capacity_cold (float, optional): 冷物体的热容，单位 RF/K。
+            capacity_cold (float, optional): 冷物体的热容，单位 J/K。
                 默认为 Thermal.HEAT_CAPACITY。
-            conductance (float, optional): 热交换系数，单位 RF/(tick*K)。
+            conductance (float, optional): 热交换系数，单位 J/(tick*K)。
                 默认为 Thermal.THERMAL_CONDUCTANCE。
             dt (float, optional): 时间步长，单位 tick，默认 1.0。
 
@@ -607,7 +607,7 @@ class Thermal:
         T_cold = H_cold / capacity_cold
 
         # 谁更热一律比温度, 不能比热值: 热容不同的两台机器, 热值大小与温度高低并不一致
-        # (热容 50 的机器在 300K 就有 15000 RF 热值, 比 800K 的加热仓还"热"), 比热值会把
+        # (热容 50 的机器在 300K 就有 15000 J 热值, 比 800K 的加热仓还"热"), 比热值会把
         # 传热方向判反 —— 结果是重机器永远收不到热。
         if T_hot <= T_cold or T_hot <= Thermal.MIN_HEAT or T_cold <= Thermal.MIN_HEAT:
             return Thermal.ConductHeatResult(H_hot, H_cold, 0.0)

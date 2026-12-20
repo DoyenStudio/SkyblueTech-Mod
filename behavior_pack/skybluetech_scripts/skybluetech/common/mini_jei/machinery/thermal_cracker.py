@@ -58,13 +58,13 @@ class ThermalCrackerRecipe(MachineRecipe):
             return [
                 "%s 整批加工；满速 %d tick" % (self.recipe_id.split(":", 1)[0].upper(), self.tick_duration),
                 "%g K 起步；%g K 满速" % (self.min_temperature, self.fit_temperature),
-                "每批耗热 %g RF热；外部供热；任一出口堵塞均暂停" % self.heat_cost,
+                "每批耗热 %g J；外部供热；任一出口堵塞均暂停" % self.heat_cost,
             ]
         return [
             "连续加工；满速 %d tick 等效处理一份" % self.tick_duration,
             "%g K < T ≤ %g K；%g K 满速" % (
                 self.min_temperature, self.max_temperature, self.fit_temperature),
-            "每份耗热 %g RF热；外部供热；任一出口堵塞均暂停" % self.heat_cost,
+            "每份耗热 %g J；外部供热；任一出口堵塞均暂停" % self.heat_cost,
         ]
 
     def Marshal(self):

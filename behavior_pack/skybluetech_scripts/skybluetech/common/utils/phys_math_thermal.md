@@ -8,11 +8,11 @@
 
 | 名称 | 符号 | 单位 | 说明 |
 |------|------|------|------|
-| 绝对热值 | `H` | RF | 机器内能，绝对值，0K 对应 `H = 0` |
+| 绝对热值 | `H` | J | 机器内能，绝对值，0K 对应 `H = 0` |
 | 开尔文温度 | `T` | K | 绝对温度，只读，由 `H` 换算 |
 | 环境温度 | `T_env` | K | 常量 300K |
-| 环境热值 | `H_env` | RF | 由 `T_env` 换算 |
-| 热容 | `C` | RF/K | 常量，默认 1.0 |
+| 环境热值 | `H_env` | J | 由 `T_env` 换算 |
+| 热容 | `C` | J/K | 常量，默认 1.0 |
 
 ### 换算关系
 
@@ -21,7 +21,7 @@ H = C * T
 T = H / C
 ```
 
-默认 `C = 1.0` 时，数值上 `H == T`，单位不同。环境 300K 对应 `H_env = 300 RF`。
+默认 `C = 1.0` 时，数值上 `H == T`，单位不同。环境 300K 对应 `H_env = 300 J`。
 
 ### 物理假设
 
@@ -38,14 +38,14 @@ T = H / C
 | 常量 | 类型 | 默认值 | 说明 |
 |------|------|--------|------|
 | `STD_ENV_KELVIN` | float | 300.0 | 标准环境温度，单位 K |
-| `HEAT_CAPACITY` | float | 1.0 | 默认热容，单位 RF/K；各函数可用 `capacity=` 覆写，单台机器可以更"重" |
-| `ENV_HEAT` | float | 300.0 | 环境温度对应热值，单位 RF |
+| `HEAT_CAPACITY` | float | 1.0 | 默认热容，单位 J/K；各函数可用 `capacity=` 覆写，单台机器可以更"重" |
+| `ENV_HEAT` | float | 300.0 | 环境温度对应热值，单位 J |
 | `MIN_HEAT` | float | 1e-3 | 最小热值，防止 0K 除零 |
 | `EPS` | float | 1e-9 | 通用极小值，防止除零 |
-| `MAX_HEAT_POWER` | float | 100.0 | 加热/移热最大功率，RF/t |
-| `MAX_COOL_POWER` | float | 100.0 | 主动冷却最大移热速率，RF/t |
-| `THERMAL_CONDUCTANCE` | float | 0.1 | 热交换系数，RF/(tick·K) |
-| `ELECTRIC_PER_HEAT` | float | 10.0 | 电→热单价，RF电/RF热；全包电热转换的标准量 |
+| `MAX_HEAT_POWER` | float | 100.0 | 加热/移热最大功率，J/t |
+| `MAX_COOL_POWER` | float | 100.0 | 主动冷却最大移热速率，J/t |
+| `THERMAL_CONDUCTANCE` | float | 0.1 | 热交换系数，J/(tick·K) |
+| `ELECTRIC_PER_HEAT` | float | 10.0 | 电→热单价，RF电/J；全包电热转换的标准量 |
 | `COOL_REFERENCE_KELVIN` | float | 80.0 | 制冷参照温度，K；电与热两个方向的单价在此闭合 |
 | `COOL_REFERENCE_COP` | float | 0.1 | 制冷参照 COP，等于 `1 / ELECTRIC_PER_HEAT` |
 
@@ -59,32 +59,32 @@ T = H / C
 
 | 属性 | 类型 | 说明 |
 |------|------|------|
-| `required_power` | float | 理论所需功率，RF/t，正=加热，负=移热 |
-| `actual_power` | float | 本 tick 实际执行功率，RF/t |
-| `delta_heat` | float | 本 tick 热值变化量，RF，正=增，负=减 |
-| `H_next` | float | 下一 tick 绝对热值，RF |
+| `required_power` | float | 理论所需功率，J/t，正=加热，负=移热 |
+| `actual_power` | float | 本 tick 实际执行功率，J/t |
+| `delta_heat` | float | 本 tick 热值变化量，J，正=增，负=减 |
+| `H_next` | float | 下一 tick 绝对热值，J |
 
 ### `Thermal.ExchangeCarnotResult`
 
 | 属性 | 类型 | 说明 |
 |------|------|------|
-| `H_hot_next` | float | 热物体下一 tick 绝对热值，RF |
-| `H_cold_next` | float | 机器下一 tick 绝对热值，RF |
+| `H_hot_next` | float | 热物体下一 tick 绝对热值，J |
+| `H_cold_next` | float | 机器下一 tick 绝对热值，J |
 | `rf_out` | float | 本 tick 产出 RF |
 
 ### `Thermal.ActiveCoolResult`
 
 | 属性 | 类型 | 说明 |
 |------|------|------|
-| `H_next` | float | 下一 tick 绝对热值，RF |
-| `Q_removed` | float | 本 tick 减少热量，RF |
+| `H_next` | float | 下一 tick 绝对热值，J |
+| `Q_removed` | float | 本 tick 减少热量，J |
 | `energy_used` | float | 本 tick 消耗 RF，可能为 `inf` |
 
 ### `Thermal.TickMachineResult`
 
 | 属性 | 类型 | 说明 |
 |------|------|------|
-| `H_next` | float | 机器下一 tick 绝对热值，RF |
+| `H_next` | float | 机器下一 tick 绝对热值，J |
 | `hot_object_H_next` | float\|None | 热物体下一 tick 热值，无则 None |
 | `rf_out` | float | 本 tick 热交换产出 RF |
 | `energy_used` | float | 本 tick 温度控制消耗 RF |
@@ -142,7 +142,7 @@ W = heat * electric_per_heat
 
 #### `CoolCOP(T_body, T_hot=None, eta=1.0, approach=0.0) -> float`
 
-制冷机在仓温处的局部卡诺 COP：每 1 RF 电搬走多少 RF 热，单价即它的倒数。
+制冷机在仓温处的局部卡诺 COP：每 1 RF 电搬走多少 J，单价即它的倒数。
 `T_hot` 默认环境温度；高于环境温度的一段不耗功（返回 `inf`）；蒸发温度趋近绝对零度时
 COP 趋近 0，电费趋于无穷。总电费沿温区积分见 `ActiveCool`。
 
@@ -152,7 +152,7 @@ COP = eta * T_evap / (T_hot - T_evap),  T_evap = T_body - approach
 
 #### `CoolElectricPerHeat(T_body, T_hot=None, eta=1.0, approach=0.0) -> float`
 
-制冷的单价：在仓温处搬走 1 RF 热量要花多少 RF 电，即 `1 / CoolCOP(...)`。与加热侧的
+制冷的单价：在仓温处搬走 1 J 热量要花多少 RF 电，即 `1 / CoolCOP(...)`。与加热侧的
 `ELECTRIC_PER_HEAT` 同量纲，两者在 `COOL_REFERENCE_KELVIN` 上相等。
 
 ---
@@ -175,11 +175,11 @@ H_next       = H + delta_heat
 
 **参数**：
 
-- `H`：当前绝对热值（RF）
+- `H`：当前绝对热值（J）
 - `target_T`：目标开尔文温度（K）
-- `max_power`：最大功率限制（RF/t），默认 `MAX_HEAT_POWER`
+- `max_power`：最大功率限制（J/t），默认 `MAX_HEAT_POWER`
 - `dt`：时间步长（tick），默认 1.0
-- `capacity`：热容（RF/K），默认 `HEAT_CAPACITY`
+- `capacity`：热容（J/K），默认 `HEAT_CAPACITY`
 
 **返回**：`HeatToTargetResult`
 
@@ -223,11 +223,11 @@ H_cold_next = H_cold + Q_cold
 
 **参数**：
 
-- `H_hot`：热物体绝对热值（RF）
-- `H_cold`：机器绝对热值（RF）
-- `conductance`：热交换系数（RF/(tick·K)），默认 `THERMAL_CONDUCTANCE`
+- `H_hot`：热物体绝对热值（J）
+- `H_cold`：机器绝对热值（J）
+- `conductance`：热交换系数（J/(tick·K)），默认 `THERMAL_CONDUCTANCE`
 - `dt`：时间步长（tick）
-- `capacity_hot` / `capacity_cold`：两侧热容（RF/K），默认 `HEAT_CAPACITY`
+- `capacity_hot` / `capacity_cold`：两侧热容（J/K），默认 `HEAT_CAPACITY`
 
 **返回**：`ExchangeCarnotResult`，`rf_out = W`
 
@@ -243,7 +243,7 @@ H_cold_next = H_cold + Q_cold
 与相邻机器之间的热扩散都走它（见 `HeatCtrl._exchange_with_env` / `HeatCtrl.share_heat`）。
 
 **前置条件**：`T_hot > T_cold`，其中 `T = H / 对应热容`。两侧热容可以不同，所以**一律比
-温度、不比热值**：热容大的机器在 300K 就有几百 RF 热值，比热值会把方向判反，结果是重
+温度、不比热值**：热容大的机器在 300K 就有几百 J 热值，比热值会把方向判反，结果是重
 机器永远收不到热。
 
 ```
@@ -256,10 +256,10 @@ H_cold_next = H_cold + Q
 第二个上限就是"传到两侧等温为止"的平衡点，所以单次调用不会过冲。
 
 **参数**：
-- `H_hot` / `H_cold`：两侧绝对热值（RF）
-- `conductance`：热交换系数（RF/(tick·K)），默认 `THERMAL_CONDUCTANCE`
+- `H_hot` / `H_cold`：两侧绝对热值（J）
+- `conductance`：热交换系数（J/(tick·K)），默认 `THERMAL_CONDUCTANCE`
 - `dt`：时间步长（tick）
-- `capacity_hot` / `capacity_cold`：两侧热容（RF/K），默认 `HEAT_CAPACITY`
+- `capacity_hot` / `capacity_cold`：两侧热容（J/K），默认 `HEAT_CAPACITY`
 
 **返回**：`ConductHeatResult`，`Q_transferred = Q`
 
@@ -289,11 +289,11 @@ else:
 
 **参数**：
 
-- `H`：当前绝对热值（RF）
+- `H`：当前绝对热值（J）
 - `target_T`：目标开尔文温度（K）
-- `max_cool`：最大移热速率（RF/t），默认 `MAX_COOL_POWER`
+- `max_cool`：最大移热速率（J/t），默认 `MAX_COOL_POWER`
 - `dt`：时间步长（tick）
-- `capacity`：被冷却物的热容（RF/K），默认 `HEAT_CAPACITY`；热容越大，同样的降温幅度
+- `capacity`：被冷却物的热容（J/K），默认 `HEAT_CAPACITY`；热容越大，同样的降温幅度
   要搬走更多热量，也就更费电
 
 **返回**：`ActiveCoolResult`
@@ -322,10 +322,10 @@ else:
 
 **参数**：
 
-- `H`：机器当前绝对热值（RF）
+- `H`：机器当前绝对热值（J）
 - `target_T`：目标温度（K），None 表示不控温
-- `hot_object_H`：热物体热值（RF），None 表示无热源
-- `capacity`：本机热容（RF/K），默认 `HEAT_CAPACITY`
+- `hot_object_H`：热物体热值（J），None 表示无热源
+- `capacity`：本机热容（J/K），默认 `HEAT_CAPACITY`
 
 **返回**：`TickMachineResult`
 
@@ -342,11 +342,11 @@ H = 300.0  # 300K 环境热值
 res = Thermal.HeatToTarget(H, 500.0)
 print res.H_next, res.required_power, res.delta_heat
 
-# 热物体 600 RF 与机器 300 RF 热交换
+# 热物体 600 J 与机器 300 J 热交换
 ex = Thermal.ExchangeCarnot(600.0, 300.0)
 print ex.H_hot_next, ex.H_cold_next, ex.rf_out
 
-# 从 500 RF 主动降到 250K
+# 从 500 J 主动降到 250K
 cool = Thermal.ActiveCool(500.0, 250.0)
 print cool.H_next, cool.Q_removed, cool.energy_used
 
@@ -400,7 +400,7 @@ print tick.H_next, tick.hot_object_H_next, tick.rf_out, tick.energy_used
 
 ### 6.6 单位与文档
 
-- [ ] 明确 RF/t 与 RF/tick 的区别（1 tick = 0.05s）。
+- [ ] 明确 J/t 与 J/tick 的区别（1 tick = 0.05s）。
 - [ ] 给出典型数值区间建议（如机器工作温度 300~2000K）。
 - [ ] 附一张热交换方向示意图。
 - [x] 电与热的换算标准（`ELECTRIC_PER_HEAT`、`COOL_REFERENCE_*`）已作为全包标准量写入

@@ -17,7 +17,7 @@ class IndustrialCentrifugeRecipe(MachineRecipe):
             return []
         lines = ["底面供热，%d K 起步，%d K 满速" % (
             self.min_temperature, self.fit_temperature),
-            "每批耗热 %d RF热" % self.heat_cost]
+            "每批耗热 %d J" % self.heat_cost]
         if self.inputs[CategoryType.FLUID][0].id == CommonLiquid.CALCIUM_CHLORIDE:
             lines.append("每两批结晶 1 份氯化钙粉，每批产水 400 mB")
         return lines

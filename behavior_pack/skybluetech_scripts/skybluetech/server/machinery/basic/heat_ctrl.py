@@ -15,7 +15,7 @@ class HeatCtrl(HeatPorts, BaseMachine):
     """
     热机机器类, 表示产热或吸热的机器。
     具有属性:
-        - 热值(RF): 本机当前的绝对热值 H, 0K 对应 H = 0, 环境温度对应 H = 300
+        - 热值(J): 本机当前的绝对热值 H, 0K 对应 H = 0, 环境温度对应 H = 300
         - 开尔文值(K): 本机当前的开尔文温度值, 由热值换算
 
     热值与温度的换算用本机热容 `heat_capacity`(默认 `Thermal.HEAT_CAPACITY`), 即
@@ -51,10 +51,10 @@ class HeatCtrl(HeatPorts, BaseMachine):
     "本机相对环境温度的温升上限, 单位 K"
 
     heat_capacity = Thermal.HEAT_CAPACITY
-    """本机热容, 单位 RF/K, 默认等于全局的 `Thermal.HEAT_CAPACITY`。
+    """本机热容, 单位 J/K, 默认等于全局的 `Thermal.HEAT_CAPACITY`。
 
     取默认值时热值与温度数值相同, 行为与过去完全一致。覆写成更大的值, 相当于给本机
-    加了一大团需要加热/冷却的物质。注意各子类里以 RF/t 计的速率类常量(如产热功率、
+    加了一大团需要加热/冷却的物质。注意各子类里以 J/t 计的速率类常量(如产热功率、
     移热速率)同样会随热容放大, 需要一起检查, 否则温度变化速度会跟着变慢。
     """
 
@@ -65,15 +65,15 @@ class HeatCtrl(HeatPorts, BaseMachine):
     "热力结算间隔, 单位 tick; 同时作为传热的 dt"
 
     env_conductance = 0.002
-    """环境散热系数, 单位 RF/(tick*K)。
+    """环境散热系数, 单位 J/(tick*K)。
 
     环境视为无穷大热库, 按牛顿冷却律 Q = env_conductance * (T - T_env) * dt 双向换热。
-    取 0.002 时, 1 RF/t(heat_power = 0.5) 的稳态温升约 50K, 与原三次方散热的表现一致。
+    取 0.002 时, 1 J/t(heat_power = 0.5) 的稳态温升约 50K, 与原三次方散热的表现一致。
     置 0 可关闭环境散热(机器将不再自动回落环境温度)。
     """
 
     electric_per_heat = Thermal.ELECTRIC_PER_HEAT
-    """本机的电→热单价, 单位 RF电/RF热, 默认取全局标准 `Thermal.ELECTRIC_PER_HEAT`。
+    """本机的电→热单价, 单位 RF电/J, 默认取全局标准 `Thermal.ELECTRIC_PER_HEAT`。
 
     电量与热量之间的换算一律走 `HeatFromElectric` / `ElectricCostOf`, 不要在子类里手写
     系数。覆写它可以只把这一台机器改得更省电或更费电(例如高效电热机)。
@@ -85,7 +85,7 @@ class HeatCtrl(HeatPorts, BaseMachine):
         # 缺省(新放置的机器)为环境温度
         if heat_value is None:
             heat_value = Thermal.STD_ENV_KELVIN
-        # `K_HEAT_VALUE` 里存的是"参考热容下的热值": 默认热容是 1.0 RF/K, 所以它同时
+        # `K_HEAT_VALUE` 里存的是"参考热容下的热值": 默认热容是 1.0 J/K, 所以它同时
         # 就是本机温度(K)。热容更大的机器也照样存温度, 好处是旧存档、客户端 UI 读数
         # 与其他机器读到的都是同一套数值, 不会因为改了热容而错位。
         self._heat_value = heat_value * self.heat_capacity
@@ -108,12 +108,12 @@ class HeatCtrl(HeatPorts, BaseMachine):
 
     def HeatFromElectric(self, rf):
         # type: (float) -> float
-        "按本机单价把 RF 电换算成买得到的热量(RF)。"
+        "按本机单价把 RF 电换算成买得到的热量(J)。"
         return Thermal.HeatFromElectric(rf, self.electric_per_heat)
 
     def ElectricCostOf(self, heat):
         # type: (float) -> float
-        "按本机单价把热量(RF)换算成电费(RF)。"
+        "按本机单价把热量(J)换算成电费(RF)。"
         return Thermal.ElectricCostOfHeat(heat, self.electric_per_heat)
 
     def _heat_ctrl_work_once(self):
@@ -218,7 +218,7 @@ class HeatCtrl(HeatPorts, BaseMachine):
 
     def TransferHeatTo(self, target, dt=None, source_interface=None):
         # type: (BaseMachine | None, float | None, BaseHeatInterface | None) -> float
-        """向相邻热机或受热口单向导热，返回实际传递热量(RF)。
+        """向相邻热机或受热口单向导热，返回实际传递热量(J)。
 
         经供热口输出时传入 source_interface，按接口而非控制器的接触面校验。
         """
@@ -279,7 +279,7 @@ class HeatCtrl(HeatPorts, BaseMachine):
     @property
     def heat_value(self):
         # type: () -> float
-        "本机绝对热值, 单位 RF。"
+        "本机绝对热值, 单位 J。"
         return self._heat_value
 
     @heat_value.setter

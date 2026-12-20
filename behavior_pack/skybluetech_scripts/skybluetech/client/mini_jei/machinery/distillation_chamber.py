@@ -27,7 +27,7 @@ class DistillationChamberRecipeRenderer(_AnimatedRenderer):
                 "§7满速温度： §f" + FormatKelvin(self.recipe.fit_temperature),
                 "§7满速以上进出料率同比封顶",
                 "§7配方用量满速耗时： §f%d tick" % self.recipe.tick_duration,
-                "§7配方用量热耗： §f%g RF热"
+                "§7配方用量热耗： §f%g J"
                 % (self.recipe.produce * self.recipe.heat_per_produce),
             ]
         return [

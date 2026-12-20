@@ -37,7 +37,7 @@ class DistillationChamberRecipe(MachineRecipe):
         self.min_temperature = min_temperature
         self.max_temperature = max_temperature
         self.fit_temperature = fit_temperature
-        # 每产出 1 mB 产物要从本机热值里扣掉多少 RF 热, 单位 RF热/mB, 默认 1.0。
+        # 每产出 1 mB 产物要从本机热值里扣掉多少 J, 单位 J/mB, 默认 1.0。
         # 调大它 = 同样产量要多掏热, 也就需要加热仓比最适温度高出一截才推得动。
         self.heat_per_produce = heat_per_produce
 

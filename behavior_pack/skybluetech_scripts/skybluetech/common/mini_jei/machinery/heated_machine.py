@@ -16,7 +16,7 @@ class HeatedMachineRecipe(MachineRecipe):
         if self.heat_cost:
             lines.append("%s  %d K 起步 / %d K 满速" % (
                 self.heat_source, self.min_temperature, self.fit_temperature))
-            lines.append("每批耗热 %d RF热" % self.heat_cost)
+            lines.append("每批耗热 %d J" % self.heat_cost)
         return lines
 
     def Marshal(self):

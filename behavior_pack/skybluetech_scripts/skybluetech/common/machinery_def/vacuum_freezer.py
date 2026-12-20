@@ -27,13 +27,13 @@ MIN_EXPECTED_KELVIN = 6.0
 MAX_EXPECTED_KELVIN = 300.0
 # 可设定的最高目标温度, 单位 K; 即环境温度, 此时机器不降温
 CHAMBER_HEAT_CAPACITY = 500.0
-# 冷却仓的热容, 单位 RF/K。
+# 冷却仓的热容, 单位 J/K。
 
 # 仓里装的是待降温的空气和物料, 把它当成一大团热容很高的物质: 温度每降 1K 都要
 # 搬走 `CHAMBER_HEAT_CAPACITY` 的 RF, 于是从环境温度降到液化温度总共要几十万 RF。
 
 # 这个值只影响本机: `HeatCtrl.heat_capacity` 是按机器覆写的, 全局的
-# `Thermal.HEAT_CAPACITY` 保持 1.0 RF/K, 其他热机一点都不受影响。
+# `Thermal.HEAT_CAPACITY` 保持 1.0 J/K, 其他热机一点都不受影响。
 
 MAX_TICK_COOLDOWN_RATE = CHAMBER_HEAT_CAPACITY
 # "主动降温的移热速率上限, 单位 RF/t。
@@ -54,7 +54,7 @@ COLD_HEAD_EFFICIENCY = 0.3
 # 它与 `EVAPORATOR_APPROACH` 一起决定本机的制冷单价曲线(见 `Thermal.CoolCOP`): 在全局
 # 制冷参照温度 `Thermal.COOL_REFERENCE_KELVIN`(80K)上, 本机的 COP 恰好等于
 # `Thermal.COOL_REFERENCE_COP`(= 1 / `Thermal.ELECTRIC_PER_HEAT`, 即 0.1), 也就是搬走
-# 1 RF 热量与加热 1 RF 热量同价。这两个常数不要单独改: 动任何一个都会偏离全包的参照点。
+# 1 J 热量与加热 1 J 热量同价。这两个常数不要单独改: 动任何一个都会偏离全包的参照点。
 
 EVAPORATOR_APPROACH = 5.0
 # "蒸发器温差, 单位 K。
@@ -74,7 +74,7 @@ ALL_RECIPES = [
         # 液化配方每 tick 释放进仓里的热量, 单位 RF/t。
         # 压缩空气液化会放热, 这份热量要由制冷机搬走。80K 正是全包的制冷参照温度
         # (`Thermal.COOL_REFERENCE_KELVIN`): 本机在这里的 COP 等于 `Thermal.COOL_REFERENCE_COP`
-        # = 0.1, 单价等于加热侧的 `Thermal.ELECTRIC_PER_HEAT` = 10 RF电/RF热, 于是制冷机
+        # = 0.1, 单价等于加热侧的 `Thermal.ELECTRIC_PER_HEAT` = 10 RF电/J, 于是制冷机
         # 要花约 400 RF/t 的电, 正好是本机设计工况下该有的量级。
         # 每份配方释放的总热量是 `LIQUEFY_TICK_HEAT_VALUE_ADD * LIQUEFY_MIN_TICKS` = 320 RF,
         # 对应的制冷耗电约 3200 RF(1 mB 液态空气)。

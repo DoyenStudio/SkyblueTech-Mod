@@ -1,12 +1,27 @@
 # coding=utf-8
 from skybluetech_scripts.skybluetech.common.define.id_enum import machinery
-from .define import CategoryType, MachineRecipe, Input, Output
+from .define import CategoryType, Input, MachineRecipe, Output, SlotRule
 
 TAG_DUST_BLOCK = "dust_block"
 
 
 class MixerRecipe(MachineRecipe):
     recipe_icon_id = machinery.Machinery.MIXER
+    allow_player_custom = True
+    input_slot_rules = {
+        CategoryType.FLUID: {
+            0: SlotRule(required=True, max_count=2000, integer_only=False),
+        },
+        CategoryType.ITEM: {
+            0: SlotRule(required=True, max_count=64),
+        },
+    }
+    output_slot_rules = {
+        CategoryType.ITEM: {
+            1: SlotRule(required=True, max_count=64),
+        },
+    }
+    max_power_cost = 8800
 
     def __init__(
         self,
@@ -29,35 +44,33 @@ class MixerRecipe(MachineRecipe):
             power_cost,
             tick_duration,
         )
-        self.input_fluid_id = input_fluid_id
-        self.input_volume = input_volume
-        self.input_item_id = input_item_id
-        self.input_count = input_count
-        self.output_item_id = output_item_id
-        self.output_count = output_count
 
-    def Marshal(self):
-        result = {
-            "input_fluid_id": self.input_fluid_id,
-            "input_volume": self.input_volume,
-            "input_item_id": self.input_item_id,
-            "input_count": self.input_count,
-            "output_item_id": self.output_item_id,
-            "output_count": self.output_count,
-            "power_cost": self.power_cost,
-            "tick_duration": self.tick_duration,
-        }
-        return result
+    @property
+    def input_fluid_id(self):
+        f = (self.inputs or {}).get(CategoryType.FLUID, {}).get(0)
+        return f.id if f is not None else ""
 
-    @classmethod
-    def Unmarshal(cls, data):
-        return cls(
-            input_fluid_id=data["input_fluid_id"],
-            input_volume=data["input_volume"],
-            input_item_id=data["input_item_id"],
-            input_count=data["input_count"],
-            output_item_id=data["output_item_id"],
-            output_count=data["output_count"],
-            power_cost=data["power_cost"],
-            tick_duration=data["tick_duration"],
-        )
+    @property
+    def input_volume(self):
+        f = (self.inputs or {}).get(CategoryType.FLUID, {}).get(0)
+        return f.count if f is not None else 0
+
+    @property
+    def input_item_id(self):
+        item = (self.inputs or {}).get(CategoryType.ITEM, {}).get(0)
+        return item.id if item is not None else ""
+
+    @property
+    def input_count(self):
+        item = (self.inputs or {}).get(CategoryType.ITEM, {}).get(0)
+        return item.count if item is not None else 0
+
+    @property
+    def output_item_id(self):
+        out = (self.outputs or {}).get(CategoryType.ITEM, {}).get(1)
+        return out.id if out is not None else ""
+
+    @property
+    def output_count(self):
+        out = (self.outputs or {}).get(CategoryType.ITEM, {}).get(1)
+        return out.count if out is not None else 0

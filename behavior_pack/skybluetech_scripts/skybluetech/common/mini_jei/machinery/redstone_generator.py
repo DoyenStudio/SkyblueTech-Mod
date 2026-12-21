@@ -1,11 +1,23 @@
 # coding=utf-8
 from skybluetech_scripts.skybluetech.common.define.id_enum import machinery
 from ..core import CategoryType, Input, Output
-from .define import GeneratorRecipe
+from .define import GeneratorRecipe, SlotRule
 
 
 class RedstoneGeneratorRecipe(GeneratorRecipe):
     recipe_icon_id = machinery.Machinery.REDSTONE_GENERATOR
+    allow_player_custom = True
+    input_slot_rules = {
+        CategoryType.ITEM: {
+            0: SlotRule(required=True, max_count=64),
+        },
+    }
+    output_slot_rules = {
+        CategoryType.ITEM: {
+            1: SlotRule(max_count=64),
+        },
+    }
+    max_output_power = 14400
 
     def __init__(
         self,
@@ -22,26 +34,18 @@ class RedstoneGeneratorRecipe(GeneratorRecipe):
             tick_duration,
             outputs={CategoryType.ITEM: {1: Output(output_item_id, output_item_count)}},
         )
-        self.input_item_id = input_item_id
-        self.output_item_id = output_item_id
-        self.output_item_count = output_item_count
 
-    def Marshal(self):
-        result = {
-            "input_item_id": self.input_item_id,
-            "output_item_id": self.output_item_id,
-            "output_item_count": self.output_item_count,
-            "output_power": self.output_power,
-            "tick_duration": self.tick_duration,
-        }
-        return result
+    @property
+    def input_item_id(self):
+        item = (self.inputs or {}).get(CategoryType.ITEM, {}).get(0)
+        return item.id if item is not None else ""
 
-    @classmethod
-    def Unmarshal(cls, data):
-        return cls(
-            input_item_id=data["input_item_id"],
-            output_item_id=data["output_item_id"],
-            output_item_count=data["output_item_count"],
-            output_power=data["output_power"],
-            tick_duration=data["tick_duration"],
-        )
+    @property
+    def output_item_id(self):
+        out = (self.outputs or {}).get(CategoryType.ITEM, {}).get(1)
+        return out.id if out is not None else None
+
+    @property
+    def output_item_count(self):
+        out = (self.outputs or {}).get(CategoryType.ITEM, {}).get(1)
+        return out.count if out is not None else 0

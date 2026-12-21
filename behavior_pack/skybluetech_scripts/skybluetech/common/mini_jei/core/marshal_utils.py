@@ -27,24 +27,25 @@ def MarshalUnorderedInputs(all_inputs):
 
 def UnmarshalOrderedInputs(all_inputs):
     # type: (dict[str, dict[str, dict]]) -> dict[str, dict[int, Input]]
-    from .define import Input
+    from .define import Input, ToStr
 
     return {
-        category: {int(slot): Input.from_dict(input) for slot, input in inputs.items()}
+        ToStr(category): {int(slot): Input.from_dict(input) for slot, input in inputs.items()}
         for category, inputs in all_inputs.items()
     }
 
 
 def UnmarshalUnorderedInputs(all_inputs):
     # type: (dict[str, dict[str, list[dict]]]) -> dict[str, dict[tuple[int, ...], list[Input]]]
-    from .define import Input
+    from .define import Input, ToStr
 
     return {
-        category: {
-            tuple(int(i) for i in slots.split(",")): [
+        ToStr(category): {
+            tuple(int(i) for i in slots.split(",") if i.strip()): [
                 Input.from_dict(i) for i in input_list
             ]
             for slots, input_list in inputs.items()
+            if slots
         }
         for category, inputs in all_inputs.items()
     }
@@ -72,10 +73,10 @@ def MarshalUnorderedOutputs(all_outputs):
 
 def UnmarshalOrderedOutputs(all_outputs):
     # type: (dict[str, dict[str, dict]]) -> dict[str, dict[int, Output]]
-    from .define import Output
+    from .define import Output, ToStr
 
     return {
-        category: {
+        ToStr(category): {
             int(slot): Output.from_dict(output) for slot, output in outputs.items()
         }
         for category, outputs in all_outputs.items()
@@ -84,14 +85,15 @@ def UnmarshalOrderedOutputs(all_outputs):
 
 def UnmarshalUnorderedOutputs(all_outputs):
     # type: (dict[str, dict[str, list[dict]]]) -> dict[str, dict[tuple[int, ...], list[Output]]]
-    from .define import Output
+    from .define import Output, ToStr
 
     return {
-        category: {
-            tuple(int(i) for i in slots.split(",")): [
+        ToStr(category): {
+            tuple(int(i) for i in slots.split(",") if i.strip()): [
                 Output.from_dict(o) for o in output_list
             ]
             for slots, output_list in outputs.items()
+            if slots
         }
         for category, outputs in all_outputs.items()
     }

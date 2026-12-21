@@ -38,7 +38,7 @@ class TemplateAssembler(Processor, MultiFluidContainer):
     store_rf_max = STORE_RF_MAX
     dump_progress_to_block_entity_data = True
     process_item = True
-    recipes = TemplateAssemblerRecipesCollection()  # type: TemplateAssemblerRecipesCollection
+    recipes = TemplateAssemblerRecipesCollection(register=False)  # type: TemplateAssemblerRecipesCollection
     item_input_slots = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
     item_output_slots = (11,)
     upgrade_slot_start = 12
@@ -82,19 +82,20 @@ class TemplateAssembler(Processor, MultiFluidContainer):
     def update_template_slot(self):
         item = self.GetSlotItem(TEMPLATE_SLOT_INDEX, get_user_data=True)
         if item is None or item.userData is None:
-            self.recipes = TemplateAssemblerRecipesCollection()  # no recipe
+            self.recipes = TemplateAssemblerRecipesCollection(register=False)  # no recipe
             return
         graph = item.userData.get(K_UD_TEMPLATE_GRAPH, None)
         if graph is None:
-            self.recipes = TemplateAssemblerRecipesCollection()  # no recipe
+            self.recipes = TemplateAssemblerRecipesCollection(register=False)  # no recipe
             return
         graph = [nbt.ValueOf(i) for i in graph]
         result_item_id = GetResultByTemplateGraph(graph, CF.CreateGame(LEVEL_ID).GetSeed())
         if result_item_id is None:
-            self.recipes = TemplateAssemblerRecipesCollection()  # no recipe
+            self.recipes = TemplateAssemblerRecipesCollection(register=False)  # no recipe
         else:
             self.recipes = TemplateAssemblerRecipesCollection(
-                Recipes.recipes_mapping[result_item_id]
+                Recipes.recipes_mapping[result_item_id],
+                register=False,
             )
 
     def sync_recipe(self):

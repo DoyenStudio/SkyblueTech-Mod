@@ -1,11 +1,24 @@
 # coding=utf-8
 from skybluetech_scripts.skybluetech.common.define.id_enum import machinery
-from ..core import UnmarshalOrderedOutputs
-from .define import MachineRecipe, Input, Output, CategoryType
+from .define import CategoryType, Input, MachineRecipe, Output, SlotRule
 
 
 class SawmillRecipe(MachineRecipe):
     recipe_icon_id = machinery.Machinery.SAWMILL
+    allow_player_custom = True
+    input_slot_rules = {
+        CategoryType.ITEM: {
+            0: SlotRule(required=True, max_count=64),
+        },
+    }
+    output_slot_rules = {
+        CategoryType.ITEM: {
+            1: SlotRule(max_count=64),
+            2: SlotRule(max_count=64),
+            3: SlotRule(max_count=64),
+        },
+    }
+    max_power_cost = 8800
 
     def __init__(
         self,
@@ -22,29 +35,11 @@ class SawmillRecipe(MachineRecipe):
             power_cost,
             tick_duration,
         )
-        self.input_item = input_item
-        self.output_items = output_items
 
-    def Marshal(self):
-        # type: () -> dict
-        result = {
-            "input_item": self.input_item.to_dict(),
-            "output_items": {
-                str(k): v.to_dict() for k, v in self.output_items.items()
-            },
-            "power_cost": self.power_cost,
-            "tick_duration": self.tick_duration,
-        }
-        return result
+    @property
+    def input_item(self):
+        return (self.inputs or {}).get(CategoryType.ITEM, {}).get(0)
 
-    @classmethod
-    def Unmarshal(cls, data):
-        # type: (dict) -> SawmillRecipe
-        return cls(
-            input_item=Input.from_dict(data["input_item"]),
-            output_items=UnmarshalOrderedOutputs(
-                {CategoryType.ITEM: data["output_items"]}
-            )[CategoryType.ITEM],
-            power_cost=data["power_cost"],
-            tick_duration=data["tick_duration"],
-        )
+    @property
+    def output_items(self):
+        return (self.outputs or {}).get(CategoryType.ITEM, {})

@@ -1,6 +1,6 @@
 # coding=utf-8
 from ...define.id_enum import Machinery
-from .define import CategoryType, Input, MachineRecipe
+from .define import CategoryType, Input, MachineRecipe, SlotRule
 
 CATALYST_SLOT = 2
 
@@ -9,6 +9,27 @@ class SmallChemicalReactorRecipe(MachineRecipe):
     """catalyst=Input(...) 指定催化剂；只检查存在，不消耗数量或耐久。"""
 
     recipe_icon_id = Machinery.SMALL_CHEMICAL_REACTOR
+    allow_player_custom = True
+    input_slot_rules = {
+        CategoryType.FLUID: {
+            0: SlotRule(max_count=2000, integer_only=False),
+            1: SlotRule(max_count=2000, integer_only=False),
+        },
+        CategoryType.ITEM: {
+            0: SlotRule(max_count=64),
+            CATALYST_SLOT: SlotRule(catalyst=True),
+        },
+    }
+    output_slot_rules = {
+        CategoryType.FLUID: {
+            2: SlotRule(max_count=2000, integer_only=False),
+        },
+        CategoryType.ITEM: {
+            1: SlotRule(max_count=64),
+        },
+    }
+    min_consumed_inputs = 1
+    max_power_cost = 32000
 
     def __init__(self, inputs=None, outputs=None, power_cost=1, tick_duration=1,
                  inputs_unordered=None, outputs_unordered=None, catalyst=None):

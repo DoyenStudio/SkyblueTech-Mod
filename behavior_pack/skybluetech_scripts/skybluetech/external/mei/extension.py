@@ -62,6 +62,7 @@ def Build():  # type: () -> type or None
             # 构造期**不碰引擎也不碰 MEI** —— 装配器控制构造时机就是为了这个,
             # 在 __init__ 里取东西会撞上时序问题
             self.Registered = []  # type: list  # 已注册的类别 id，供 OnUnload 逐条撤
+            self.Sources = []  # type: list  # 已注册的配方源，供 OnUnload 解除订阅
             self.Screens = []  # type: list  # 已挂上 MEI 的机器界面，供 OnUnload 逐个撤
             self.Template = None  # type: any  # 合成样板界面接上 MEI 的记录（crafting_template.Mount），OnUnload 撤
             self.Selectors = None  # type: any  # 几个选物品的界面接上工具模式的记录（selectors.Mount），OnUnload 撤
@@ -91,6 +92,7 @@ def Build():  # type: () -> type or None
                 ctx.Registry.SourceRegistry.RegisterSource(source)
                 ctx.Registry.RecipeUIManager.RegisterScript(category.Id, ui_script)
                 self.Registered.append(category.Id)
+                self.Sources.append(source)
 
             ctx.Log.info("已注册 {} 个机器配方类型".format(len(self.Registered)))
 
@@ -167,6 +169,11 @@ def Build():  # type: () -> type or None
         def OnUnload(self, ctx):
             # OnRegister 注册的每一样都要能在这里撤掉，
             # 否则重进世界时会重复提交并被管理器拒绝
+            for source in self.Sources:
+                close = getattr(source, "Close", None)
+                if close is not None:
+                    close()
+            self.Sources = []
             for category_id in self.Registered:
                 ctx.Registry.RecipeUIManager.UnRegisterScript(category_id)
                 ctx.Registry.SourceRegistry.UnRegisterCategory(category_id)

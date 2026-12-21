@@ -11,4 +11,8 @@ from .marshal_utils import (
     UnmarshalUnorderedInputs,
     UnmarshalUnorderedOutputs,
 )
-from .register import RegisterRecipe
+from .register import (
+    RegisterRecipe,
+    UnregisterRecipe,
+    RebuildRecipeIndices,
+)

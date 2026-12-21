@@ -1,12 +1,37 @@
 # coding=utf-8
 from skybluetech_scripts.skybluetech.common.define.id_enum import Machinery
 from skybluetech_scripts.skybluetech.common.mini_jei.machinery.define import (
-    CategoryType, MachineRecipe, Input, Output,
+    CategoryType,
+    Input,
+    MachineRecipe,
+    Output,
+    SlotRule,
 )
 
 
 class ElectrolyzerRecipe(MachineRecipe):
     recipe_icon_id = Machinery.ELECTROLYZER
+    allow_player_custom = True
+    input_slot_rules = {
+        CategoryType.FLUID: {
+            0: SlotRule(required=True, max_count=2000, integer_only=False),
+        },
+        CategoryType.ITEM: {
+            0: SlotRule(max_count=64),
+        },
+    }
+    output_slot_rules = {
+        CategoryType.FLUID: {
+            1: SlotRule(max_count=500, integer_only=False),
+            2: SlotRule(max_count=500, integer_only=False),
+            3: SlotRule(max_count=500, integer_only=False),
+        },
+        CategoryType.ITEM: {
+            1: SlotRule(max_count=64),
+            2: SlotRule(max_count=64),
+        },
+    }
+    max_power_cost = 8000
 
     def __init__(
         self,
@@ -51,51 +76,55 @@ class ElectrolyzerRecipe(MachineRecipe):
             power_cost,
             tick_duration,
         )
-        self.input_fluid = input_fluid
-        self.input_volume = input_volume
-        self.output_fluid1 = output_fluid1
-        self.output_volume1 = output_volume1
-        self.output_fluid2 = output_fluid2
-        self.output_volume2 = output_volume2
-        self.output_fluid3 = output_fluid3
-        self.output_volume3 = output_volume3
-        self.input_item = input_item
-        self.output_item = output_item
-        self.byproduct = byproduct
 
-    def Marshal(self):
-        # type: () -> dict
-        result = {
-            "input_fluid": self.input_fluid,
-            "input_volume": self.input_volume,
-            "output_fluid1": self.output_fluid1,
-            "output_volume1": self.output_volume1,
-            "output_fluid2": self.output_fluid2,
-            "output_volume2": self.output_volume2,
-            "output_fluid3": self.output_fluid3,
-            "output_volume3": self.output_volume3,
-            "power_cost": self.power_cost,
-            "tick_duration": self.tick_duration,
-            "input_item": self.input_item.to_dict() if self.input_item is not None else None,
-            "output_item": self.output_item.to_dict() if self.output_item is not None else None,
-            "byproduct": self.byproduct.to_dict() if self.byproduct is not None else None,
-        }
-        return result
+    @property
+    def input_fluid(self):
+        f = (self.inputs or {}).get(CategoryType.FLUID, {}).get(0)
+        return f.id if f is not None else None
 
-    @classmethod
-    def Unmarshal(cls, data):
-        return cls(
-            input_fluid=data["input_fluid"],
-            input_volume=data["input_volume"],
-            output_fluid1=data["output_fluid1"],
-            output_volume1=data["output_volume1"],
-            output_fluid2=data["output_fluid2"],
-            output_volume2=data["output_volume2"],
-            output_fluid3=data.get("output_fluid3"),
-            output_volume3=data.get("output_volume3", 0),
-            power_cost=data["power_cost"],
-            tick_duration=data["tick_duration"],
-            input_item=Input.from_dict(data["input_item"]) if data.get("input_item") is not None else None,
-            output_item=Output.from_dict(data["output_item"]) if data.get("output_item") is not None else None,
-            byproduct=Output.from_dict(data["byproduct"]) if data.get("byproduct") is not None else None,
-        )
+    @property
+    def input_volume(self):
+        f = (self.inputs or {}).get(CategoryType.FLUID, {}).get(0)
+        return f.count if f is not None else 0
+
+    @property
+    def output_fluid1(self):
+        f = (self.outputs or {}).get(CategoryType.FLUID, {}).get(1)
+        return f.id if f is not None else None
+
+    @property
+    def output_volume1(self):
+        f = (self.outputs or {}).get(CategoryType.FLUID, {}).get(1)
+        return f.count if f is not None else 0
+
+    @property
+    def output_fluid2(self):
+        f = (self.outputs or {}).get(CategoryType.FLUID, {}).get(2)
+        return f.id if f is not None else None
+
+    @property
+    def output_volume2(self):
+        f = (self.outputs or {}).get(CategoryType.FLUID, {}).get(2)
+        return f.count if f is not None else 0
+
+    @property
+    def output_fluid3(self):
+        f = (self.outputs or {}).get(CategoryType.FLUID, {}).get(3)
+        return f.id if f is not None else None
+
+    @property
+    def output_volume3(self):
+        f = (self.outputs or {}).get(CategoryType.FLUID, {}).get(3)
+        return f.count if f is not None else 0
+
+    @property
+    def input_item(self):
+        return (self.inputs or {}).get(CategoryType.ITEM, {}).get(0)
+
+    @property
+    def output_item(self):
+        return (self.outputs or {}).get(CategoryType.ITEM, {}).get(1)
+
+    @property
+    def byproduct(self):
+        return (self.outputs or {}).get(CategoryType.ITEM, {}).get(2)

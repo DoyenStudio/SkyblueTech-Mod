@@ -1,12 +1,24 @@
 # coding=utf-8
 from skybluetech_scripts.skybluetech.common.define.id_enum import machinery
-from .define import CategoryType, MachineRecipe, Input, Output
+from .define import CategoryType, Input, MachineRecipe, Output, SlotRule
 
 MC_METAL = {"copper", "iron", "gold"}
 
 
 class FluidCondenserRecipe(MachineRecipe):
     recipe_icon_id = machinery.Machinery.FLUID_CONDENSER
+    allow_player_custom = True
+    input_slot_rules = {
+        CategoryType.FLUID: {
+            0: SlotRule(required=True, max_count=1000, integer_only=False),
+        },
+    }
+    output_slot_rules = {
+        CategoryType.ITEM: {
+            0: SlotRule(required=True, max_count=64),
+        },
+    }
+    max_power_cost = 8800
 
     def __init__(
         self,
@@ -24,32 +36,26 @@ class FluidCondenserRecipe(MachineRecipe):
             power_cost,
             tick_duration,
         )
-        self.input_fluid = input_fluid
-        self.input_fluid_volume = input_fluid_volume
-        self.output_item = output_item
-        self.output_item_count = output_item_count
 
-    def Marshal(self):
-        result = {
-            "input_fluid": self.input_fluid,
-            "input_fluid_volume": self.input_fluid_volume,
-            "output_item": self.output_item,
-            "output_item_count": self.output_item_count,
-            "power_cost": self.power_cost,
-            "tick_duration": self.tick_duration,
-        }
-        return result
+    @property
+    def input_fluid(self):
+        f = (self.inputs or {}).get(CategoryType.FLUID, {}).get(0)
+        return f.id if f is not None else ""
 
-    @classmethod
-    def Unmarshal(cls, data):
-        return cls(
-            input_fluid=data["input_fluid"],
-            input_fluid_volume=data["input_fluid_volume"],
-            output_item=data["output_item"],
-            output_item_count=data["output_item_count"],
-            power_cost=data["power_cost"],
-            tick_duration=data["tick_duration"],
-        )
+    @property
+    def input_fluid_volume(self):
+        f = (self.inputs or {}).get(CategoryType.FLUID, {}).get(0)
+        return f.count if f is not None else 0
+
+    @property
+    def output_item(self):
+        out = (self.outputs or {}).get(CategoryType.ITEM, {}).get(0)
+        return out.id if out is not None else ""
+
+    @property
+    def output_item_count(self):
+        out = (self.outputs or {}).get(CategoryType.ITEM, {}).get(0)
+        return out.count if out is not None else 0
 
 
 def recipe_molten2ingot(

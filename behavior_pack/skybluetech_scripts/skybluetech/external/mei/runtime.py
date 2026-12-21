@@ -20,6 +20,19 @@ _BUILT = None
 """ Build() 的结果缓存。同一个游戏进程里类只造一次 —— 每次进世界都重造的话，
     上个世界建出来的配方与新造的类会 isinstance 不上 """
 
+_ACTIVE_SOURCES = []
+""" 当前已挂到 MEI 的 MachineRecipeSource 实例，用于配方变更时主动失效重建。 """
+
+
+def InvalidateAll(collection_name=None):
+    # type: (str | None) -> None
+    for source in list(_ACTIVE_SOURCES):
+        if collection_name is not None:
+            col_name = getattr(source._collection, "collection_name", None)
+            if source.CategoryId != collection_name and col_name != collection_name:
+                continue
+        source.Invalidate()
+
 
 def Build():  # type: () -> any
     """ 造出运行期类；重复调用返回同一份 """
@@ -87,7 +100,11 @@ def _BuildSource():  # type: () -> type
             StaticRecipeSource.__init__(self, category_id)
             self._collection = collection
             self._sealed = False
+            self._closed = False
             self._decorate = decorate
+            _ACTIVE_SOURCES.append(self)
+            if hasattr(collection, "subscribe"):
+                collection.subscribe(self._on_collection_changed)
             """
             可选钩子 `decorate(sb_recipe, parts)` —— **就地改** parts，无返回值。
 
@@ -103,6 +120,26 @@ def _BuildSource():  # type: () -> type
             这些**只有那台机器知道**，塞进通用转换里就是在轮子里枚举业务
             （quick_craft.md §0 硬规矩①）。
             """
+
+        def _on_collection_changed(self, _collection, _action, *_args):
+            self.Invalidate()
+
+        def Invalidate(self):
+            if self._closed:
+                return
+            self._sealed = False
+            if GetAllItems():
+                self._Rebuild()
+                self._sealed = True
+
+        def Close(self):
+            if self._closed:
+                return
+            self._closed = True
+            if hasattr(self._collection, "unsubscribe"):
+                self._collection.unsubscribe(self._on_collection_changed)
+            if self in _ACTIVE_SOURCES:
+                _ACTIVE_SOURCES.remove(self)
 
         # 三个查询入口都要先确保表是新的
     # ==================================================================================================================

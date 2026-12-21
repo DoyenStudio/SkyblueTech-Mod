@@ -6,10 +6,10 @@ from .define import CategoryType, RecipesCollection, MachineRecipe, Input, Outpu
 
 
 class TemplateAssemblerRecipesCollection(RecipesCollection):
-    def __init__(self, *recipes):
-        # type: (TemplateAssemblerRecipe) -> None
+    def __init__(self, *recipes, **kwargs):
+        # type: (TemplateAssemblerRecipe, ...) -> None
         super(TemplateAssemblerRecipesCollection, self).__init__(
-            machinery.Machinery.TEMPLATE_ASSEMBLER, *recipes
+            machinery.Machinery.TEMPLATE_ASSEMBLER, *recipes, **kwargs
         )
         self.recipes_mapping = {recipe.output_item_id: recipe for recipe in recipes}
 

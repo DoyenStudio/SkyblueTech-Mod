@@ -1,11 +1,36 @@
 # coding=utf-8
 from skybluetech_scripts.skybluetech.common.define.id_enum import machinery
-from ..core import MarshalOrderedInputs, MarshalOrderedOutputs, UnmarshalOrderedInputs, UnmarshalOrderedOutputs
-from .define import CategoryType, MachineRecipe, Input, Output
+from .define import (
+    CategoryType,
+    Input,
+    MachineRecipe,
+    Output,
+    SlotRule,
+    UnorderedSlotGroupRule,
+)
 
 
 class AlloyFurnaceRecipe(MachineRecipe):
     recipe_icon_id = machinery.Machinery.ALLOY_FURNACE
+    allow_player_custom = True
+    input_unordered_rules = {
+        CategoryType.ITEM: (
+            UnorderedSlotGroupRule(
+                (0, 1, 2, 3),
+                min_entries=1,
+                max_entries=4,
+                entry_rule=SlotRule(max_count=64),
+                mode="always",
+            ),
+        ),
+    }
+    output_slot_rules = {
+        CategoryType.ITEM: {
+            4: SlotRule(max_count=64),
+            5: SlotRule(max_count=64),
+        },
+    }
+    max_power_cost = 8800
 
     def __init__(
         self, item_inputs, item_outputs, power_cost, tick_duration,
@@ -22,30 +47,17 @@ class AlloyFurnaceRecipe(MachineRecipe):
                 },
             },
         )
-        # 保留原构造参数和专用编解码格式。输入字典键只决定展示顺序，
-        # 输出字典键仍指定实际产出槽位。
-        self.item_inputs = item_inputs
-        self.item_outputs = item_outputs
 
-    def Marshal(self):
-        # type: () -> dict
-        result = {
-            "item_inputs": MarshalOrderedInputs({CategoryType.ITEM: self.item_inputs}),
-            "item_outputs": MarshalOrderedOutputs({CategoryType.ITEM: self.item_outputs}),
-            "power_cost": self.power_cost,
-            "tick_duration": self.tick_duration,
-        }
-        return result
+    @property
+    def item_inputs(self):
+        # type: () -> dict[int, Input]
+        entries = (self.inputs_unordered or {}).get(CategoryType.ITEM, {}).get((0, 1, 2, 3), ())
+        return dict(enumerate(entries))
 
-    @classmethod
-    def Unmarshal(cls, data):
-        # type: (dict) -> AlloyFurnaceRecipe
-        return cls(
-            item_inputs=UnmarshalOrderedInputs(data["item_inputs"])[CategoryType.ITEM],
-            item_outputs=UnmarshalOrderedOutputs(data["item_outputs"])[CategoryType.ITEM],
-            power_cost=data["power_cost"],
-            tick_duration=data["tick_duration"],
-        )
+    @property
+    def item_outputs(self):
+        # type: () -> dict[int, Output]
+        return (self.outputs or {}).get(CategoryType.ITEM, {})
 
 
 def gen_preset_recipe(

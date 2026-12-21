@@ -1,11 +1,33 @@
 # coding=utf-8
 from skybluetech_scripts.skybluetech.common.define.id_enum import machinery
-from ..core import UnmarshalOrderedInputs
-from .define import CategoryType, MachineRecipe, Input, Output
+from .define import (
+    CategoryType,
+    Input,
+    MachineRecipe,
+    Output,
+    SlotRule,
+    UnorderedSlotGroupRule,
+)
 
 
 class CompressorRecipe(MachineRecipe):
     recipe_icon_id = machinery.Machinery.COMPRESSOR
+    allow_player_custom = True
+    input_unordered_rules = {
+        CategoryType.ITEM: (
+            UnorderedSlotGroupRule(
+                (0, 1, 2),
+                min_entries=1,
+                max_entries=3,
+                entry_rule=SlotRule(max_count=64),
+                mode="single_only",
+            ),
+        ),
+    }
+    output_slot_rules = {
+        CategoryType.ITEM: {3: SlotRule(required=True, max_count=64)},
+    }
+    max_power_cost = 8800
 
     def __init__(
         self, input_items, output_item, power_cost, tick_duration,
@@ -23,31 +45,18 @@ class CompressorRecipe(MachineRecipe):
                 CategoryType.ITEM: {(0, 1, 2): list(input_items.values())},
             } if unordered else None,
         )
-        # 保留声明字典，用于既有的专用编解码格式。
-        self.input_items = input_items
-        self.output_item = output_item
 
-    def Marshal(self):
-        result = {
-            "input_items": {str(k): v.to_dict() for k, v in self.input_items.items()},
-            "output_item": self.output_item.to_dict(),
-            "power_cost": self.power_cost,
-            "tick_duration": self.tick_duration,
-        }
-        return result
+    @property
+    def input_items(self):
+        # type: () -> dict[int, Input]
+        unord = (self.inputs_unordered or {}).get(CategoryType.ITEM, {}).get((0, 1, 2))
+        if unord:
+            return dict(enumerate(unord))
+        return dict((self.inputs or {}).get(CategoryType.ITEM, {}))
 
-    @classmethod
-    def Unmarshal(cls, data):
-        # type: (dict) -> CompressorRecipe
-        input_items = UnmarshalOrderedInputs(
-            {CategoryType.ITEM: data["input_items"]}
-        )[CategoryType.ITEM]
-        return cls(
-            input_items=input_items,
-            output_item=Output.from_dict(data["output_item"]),
-            power_cost=data["power_cost"],
-            tick_duration=data["tick_duration"],
-        )
+    @property
+    def output_item(self):
+        return (self.outputs or {}).get(CategoryType.ITEM, {}).get(3)
 
 
 def gen_preset_recipe(

@@ -5,6 +5,20 @@ if 0 > 1:
     import typing  # noqa: F401
     from skybluetech_scripts.skybluetech.client.mini_jei.core import RecipeRenderer
 
+try:
+    _UNICODE_TYPE = unicode  # noqa: F821
+except NameError:
+    _UNICODE_TYPE = str
+
+
+def ToStr(value):
+    # type: (object) -> str
+    if isinstance(value, str):
+        return value
+    if isinstance(value, _UNICODE_TYPE):
+        return value.encode("utf-8")
+    return str(value)
+
 
 class CategoryType:
     ITEM = "item"
@@ -101,6 +115,11 @@ class RecipeBase(object):
         # type: (str) -> type[RecipeBase] | None
         return _RecipeMeta._get_recipe_cls(cls_name)
 
+    @staticmethod
+    def GetAllRecipeClasses():
+        # type: () -> dict[str, type[RecipeBase]]
+        return dict(_RecipeMeta.recipe_classes)
+
     @property
     def collection_key(self):
         # type: () -> tuple
@@ -118,20 +137,34 @@ class RecipeBase(object):
 class Element(object):
     def __init__(self, id, count=1, aux=0):
         # type: (str, float, int) -> None
-        self.id = id
+        self.id = ToStr(id)
         self.count = count
         self.aux = aux
 
+    def __eq__(self, other):
+        return (
+            type(self) is type(other)
+            and self.id == other.id
+            and self.count == other.count
+            and self.aux == other.aux
+        )
+
+    def __ne__(self, other):
+        return not self.__eq__(other)
+
     def __repr__(self):
-        return "io(%s, %d)" % (self.id, self.count)
+        return "io(%s, %s)" % (self.id, self.count)
 
 
 class Input(Element):
     def __init__(self, id, count=1, aux=-1, is_tag=False):
         # type: (str, float, int, bool) -> None
         Element.__init__(self, id, count, aux)
-        self.is_tag = is_tag
+        self.is_tag = bool(is_tag)
         self.aux = aux
+
+    def __eq__(self, other):
+        return Element.__eq__(self, other) and self.is_tag == other.is_tag
 
     def match_item_id(self, item_id, aux=0):
         # type: (str, int) -> bool
@@ -145,12 +178,12 @@ class Input(Element):
         cls,
         dct,  # type: dict | str
     ):
-        if isinstance(dct, str):
-            return cls(dct)
+        if isinstance(dct, (str, _UNICODE_TYPE)):
+            return cls(ToStr(dct))
         if "tag" in dct:
-            return cls(dct["tag"], dct.get("count", 1), is_tag=True)
-        else:
-            return cls(dct["item"], dct.get("count", 1), aux=dct.get("aux", 0))
+            return cls(ToStr(dct["tag"]), dct.get("count", 1), is_tag=True)
+        item_id = dct["item"] if "item" in dct else dct["id"]
+        return cls(ToStr(item_id), dct.get("count", 1), aux=dct.get("aux", -1))
 
     def to_dict(self):
         if self.is_tag:
@@ -165,20 +198,25 @@ class Output(Element):
         Element.__init__(self, id, count, aux=aux)
         self.prob = prob
 
+    def __eq__(self, other):
+        return Element.__eq__(self, other) and self.prob == other.prob
+
     @classmethod
     def from_dict(
         cls,
-        dct,  # type: dict
+        dct,  # type: dict | str
     ):
+        if isinstance(dct, (str, _UNICODE_TYPE)):
+            return cls(ToStr(dct))
         if "tag" in dct:
-            return cls(dct["tag"], dct.get("count", 1), prob=dct.get("prob", 1))
-        else:
-            return cls(
-                dct["id"],
-                dct.get("count", 1),
-                aux=dct.get("aux", 0),
-                prob=dct.get("prob", 1),
-            )
+            return cls(ToStr(dct["tag"]), dct.get("count", 1), prob=dct.get("prob", 1))
+        item_id = dct["id"] if "id" in dct else dct["item"]
+        return cls(
+            ToStr(item_id),
+            dct.get("count", 1),
+            aux=dct.get("aux", 0),
+            prob=dct.get("prob", 1),
+        )
 
     def to_dict(self):
         res = {"id": self.id, "count": self.count, "aux": self.aux}
@@ -276,10 +314,10 @@ class Recipe(RecipeBase):
             UnmarshalUnorderedOutputs,
         )
 
-        inputs = dct["inputs"]
-        inputs_unordered = dct["inputs_unordered"]
-        outputs = dct["outputs"]
-        outputs_unordered = dct["outputs_unordered"]
+        inputs = dct.get("inputs")
+        inputs_unordered = dct.get("inputs_unordered")
+        outputs = dct.get("outputs")
+        outputs_unordered = dct.get("outputs_unordered")
 
         if inputs is not None:
             inputs = UnmarshalOrderedInputs(inputs)

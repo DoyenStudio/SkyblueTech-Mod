@@ -1,10 +1,18 @@
 # coding=utf-8
 from skybluetech_scripts.skybluetech.common.define.id_enum import machinery
-from .define import CategoryType, MachineRecipe, Input, Output
+from .define import CategoryType, Input, MachineRecipe, Output, SlotRule
 
 
 class MaceratorRecipe(MachineRecipe):
     recipe_icon_id = machinery.Machinery.MACERATOR
+    allow_player_custom = True
+    input_slot_rules = {
+        CategoryType.ITEM: {0: SlotRule(required=True, max_count=64)},
+    }
+    output_slot_rules = {
+        CategoryType.ITEM: {1: SlotRule(required=True, max_count=64)},
+    }
+    max_power_cost = 8800
 
     def __init__(
         self, input_id, output_id, output_count, power_cost, tick_duration,
@@ -17,31 +25,20 @@ class MaceratorRecipe(MachineRecipe):
             power_cost,
             tick_duration,
         )
-        self.input_id = input_id
-        self.output_id = output_id
-        self.output_count = output_count
 
-    def Marshal(self):
-        result = {
-            "input_id": self.input_id.to_dict(),
-            "output": {
-                "id": self.output_id,
-                "count": self.output_count,
-            },
-            "power_cost": self.power_cost,
-            "tick_duration": self.tick_duration,
-        }
-        return result
+    @property
+    def input_id(self):
+        return (self.inputs or {}).get(CategoryType.ITEM, {}).get(0)
 
-    @classmethod
-    def Unmarshal(cls, data):
-        return cls(
-            input_id=Input.from_dict(data["input_id"]),
-            output_id=data["output"]["id"],
-            output_count=data["output"]["count"],
-            power_cost=data["power_cost"],
-            tick_duration=data["tick_duration"],
-        )
+    @property
+    def output_id(self):
+        out = (self.outputs or {}).get(CategoryType.ITEM, {}).get(1)
+        return out.id if out is not None else ""
+
+    @property
+    def output_count(self):
+        out = (self.outputs or {}).get(CategoryType.ITEM, {}).get(1)
+        return out.count if out is not None else 0
 
 
 def gen_preset_recipe(

@@ -1,11 +1,25 @@
 # coding=utf-8
 from skybluetech_scripts.skybluetech.common.define.id_enum import machinery
 from ..core import CategoryType, Input, Output
-from .define import GeneratorRecipe
+from .define import GeneratorRecipe, SlotRule
 
 
 class GasBurningGeneratorRecipe(GeneratorRecipe):
     recipe_icon_id = machinery.Machinery.GAS_BURNING_GENERATOR
+    allow_player_custom = True
+    input_slot_rules = {
+        CategoryType.FLUID: {
+            0: SlotRule(required=True, max_count=2000, integer_only=False),
+            2: SlotRule(max_count=2000, integer_only=False),
+        },
+    }
+    output_slot_rules = {
+        CategoryType.FLUID: {
+            1: SlotRule(max_count=2000, integer_only=False),
+        },
+    }
+    default_tick_duration = 1
+    max_output_power = 28800
 
     def __init__(
         self,
@@ -16,6 +30,7 @@ class GasBurningGeneratorRecipe(GeneratorRecipe):
         output_gas_volume=0,  # type: float
         second_gas_id=None,  # type: str | None
         second_burning_volume=0,  # type: float
+        tick_duration=1,  # type: int
     ):
         inputs = {CategoryType.FLUID: {0: Input(gas_id, once_burning_volume)}}
         if second_gas_id is not None:
@@ -33,39 +48,36 @@ class GasBurningGeneratorRecipe(GeneratorRecipe):
             self,
             inputs,
             output_power,
-            1,
+            tick_duration,
             outputs,
         )
-        self.gas_id = gas_id
-        self.once_burning_volume = once_burning_volume
-        self.output_power = output_power
-        self.output_gas_id = output_gas_id
-        self.output_gas_volume = output_gas_volume
-        self.second_gas_id = second_gas_id
-        self.second_burning_volume = second_burning_volume
 
-    def Marshal(self):
-        # type: () -> dict
-        result = {
-            "gas_id": self.gas_id,
-            "once_burning_volume": self.once_burning_volume,
-            "output_power": self.output_power,
-            "output_gas_id": self.output_gas_id,
-            "output_gas_volume": self.output_gas_volume,
-            "second_gas_id": self.second_gas_id,
-            "second_burning_volume": self.second_burning_volume,
-        }
-        return result
+    @property
+    def gas_id(self):
+        f = (self.inputs or {}).get(CategoryType.FLUID, {}).get(0)
+        return f.id if f is not None else None
 
-    @classmethod
-    def Unmarshal(cls, data):
-        # type: (dict) -> GasBurningGeneratorRecipe
-        return cls(
-            gas_id=data["gas_id"],
-            once_burning_volume=data["once_burning_volume"],
-            output_power=data["output_power"],
-            output_gas_id=data["output_gas_id"],
-            output_gas_volume=data["output_gas_volume"],
-            second_gas_id=data.get("second_gas_id"),
-            second_burning_volume=data.get("second_burning_volume", 0),
-        )
+    @property
+    def once_burning_volume(self):
+        f = (self.inputs or {}).get(CategoryType.FLUID, {}).get(0)
+        return f.count if f is not None else 0
+
+    @property
+    def output_gas_id(self):
+        f = (self.outputs or {}).get(CategoryType.FLUID, {}).get(1)
+        return f.id if f is not None else None
+
+    @property
+    def output_gas_volume(self):
+        f = (self.outputs or {}).get(CategoryType.FLUID, {}).get(1)
+        return f.count if f is not None else 0
+
+    @property
+    def second_gas_id(self):
+        f = (self.inputs or {}).get(CategoryType.FLUID, {}).get(2)
+        return f.id if f is not None else None
+
+    @property
+    def second_burning_volume(self):
+        f = (self.inputs or {}).get(CategoryType.FLUID, {}).get(2)
+        return f.count if f is not None else 0

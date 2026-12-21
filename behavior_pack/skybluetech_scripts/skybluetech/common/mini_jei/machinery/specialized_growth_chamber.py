@@ -1,7 +1,7 @@
 # coding=utf-8
 from ...define.id_enum import Machinery
 from ...machinery_def.hydroponic_bed import POWER_COST
-from .define import CategoryType, Input, MachineRecipe
+from .define import CategoryType, Input, MachineRecipe, SlotRule
 
 CATALYST_SLOTS = (1, 2)
 
@@ -10,6 +10,30 @@ class SpecializedGrowthChamberRecipe(MachineRecipe):
     """固定槽位培养配方；槽 1、2 必须存在，但不消耗数量或耐久。"""
 
     recipe_icon_id = Machinery.SPECIALIZED_GROWTH_CHAMBER
+    allow_player_custom = True
+    input_slot_rules = {
+        CategoryType.ITEM: {
+            0: SlotRule(max_count=64),
+            1: SlotRule(required=True, catalyst=True),
+            2: SlotRule(required=True, catalyst=True),
+        },
+        CategoryType.FLUID: {
+            0: SlotRule(max_count=1000, integer_only=False),
+        },
+    }
+    output_slot_rules = {
+        CategoryType.ITEM: {
+            3: SlotRule(max_count=64),
+        },
+        CategoryType.FLUID: {
+            1: SlotRule(max_count=1000, integer_only=False, allow_prob=False),
+        },
+    }
+    min_consumed_inputs = 1
+    editable_power_cost = False
+    min_power_cost = POWER_COST
+    max_power_cost = POWER_COST
+    default_power_cost = POWER_COST
 
     def __init__(self, inputs=None, outputs=None, power_cost=POWER_COST,
                  tick_duration=1, inputs_unordered=None, outputs_unordered=None):

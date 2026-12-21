@@ -64,6 +64,15 @@ def Setup():  # type: () -> bool
     return True
 
 
+def InvalidateRecipes(collection_name=None):
+    # type: (str | None) -> None
+    """配方集合变动后刷新 MEI 配方缓存；未装 MEI 时静默无操作。"""
+    if _EXTENSION_CLS is None:
+        return
+    from . import runtime
+    runtime.InvalidateAll(collection_name)
+
+
 @ClientInitCallback()
 def _OnClientInit():
     """ 事件监听要在客户端系统就绪后挂，这是 ToolDelta 的惯例 """

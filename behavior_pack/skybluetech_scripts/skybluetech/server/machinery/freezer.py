@@ -22,7 +22,7 @@ class Freezer(OperationListener, Processor, MultiFluidContainer):
     dump_progress_to_block_entity_data = True
     process_item = True
     process_fluid = True
-    recipes = RecipesCollection(Machinery.FREEZER)
+    recipes = RecipesCollection(Machinery.FREEZER, register=False)
     item_output_slots = (0,)
     fluid_input_slots = (0,)
     fluid_io_mode = (0, 0, 0, 0, 0, 0)
@@ -39,7 +39,9 @@ class Freezer(OperationListener, Processor, MultiFluidContainer):
         # type: (int) -> None
         if new_mode >= len(Recipes):
             new_mode %= len(Recipes)
-        self.recipes = RecipesCollection(Machinery.FREEZER, Recipes.recipes_mapping[new_mode])
+        self.recipes = RecipesCollection(
+            Machinery.FREEZER, Recipes.recipes_mapping[new_mode], register=False
+        )
         self.recipe_mode = new_mode
         self.start_next()
 

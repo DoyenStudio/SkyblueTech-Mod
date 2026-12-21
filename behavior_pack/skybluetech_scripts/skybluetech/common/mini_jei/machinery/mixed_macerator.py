@@ -1,11 +1,24 @@
 # coding=utf-8
 from skybluetech_scripts.skybluetech.common.define.id_enum import machinery
-from ..core import UnmarshalOrderedInputs
-from .define import CategoryType, MachineRecipe, Input, Output
+from .define import CategoryType, Input, MachineRecipe, Output, SlotRule
 
 
 class MixedMaceratorRecipe(MachineRecipe):
     recipe_icon_id = machinery.Machinery.MIXED_MACERATOR
+    allow_player_custom = True
+    input_slot_rules = {
+        CategoryType.ITEM: {
+            0: SlotRule(max_count=64),
+            1: SlotRule(max_count=64),
+            2: SlotRule(max_count=64),
+        },
+    }
+    output_slot_rules = {
+        CategoryType.ITEM: {
+            3: SlotRule(required=True, max_count=64),
+        },
+    }
+    max_power_cost = 14400
 
     def __init__(
         self, input_items, output_item, power_cost, tick_duration,
@@ -18,30 +31,14 @@ class MixedMaceratorRecipe(MachineRecipe):
             power_cost,
             tick_duration,
         )
-        self.input_items = input_items
-        self.output_item = output_item
 
-    def Marshal(self):
-        result = {
-            "input_items": {str(k): v.to_dict() for k, v in self.input_items.items()},
-            "output_item": self.output_item.to_dict(),
-            "power_cost": self.power_cost,
-            "tick_duration": self.tick_duration,
-        }
-        return result
+    @property
+    def input_items(self):
+        return (self.inputs or {}).get(CategoryType.ITEM, {})
 
-    @classmethod
-    def Unmarshal(cls, data):
-        # type: (dict) -> MixedMaceratorRecipe
-        input_items = UnmarshalOrderedInputs(
-            {CategoryType.ITEM: data["input_items"]}
-        )[CategoryType.ITEM]
-        return cls(
-            input_items=input_items,
-            output_item=Output.from_dict(data["output_item"]),
-            power_cost=data["power_cost"],
-            tick_duration=data["tick_duration"],
-        )
+    @property
+    def output_item(self):
+        return (self.outputs or {}).get(CategoryType.ITEM, {}).get(3)
 
 
 def gen_preset_recipe(

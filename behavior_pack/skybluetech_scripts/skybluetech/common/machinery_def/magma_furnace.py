@@ -199,7 +199,18 @@ recipes = RecipesCollection(
     ),
 )  # type: RecipesCollection[MachineRecipe]
 
-magma_factory_recipes = RecipesCollection(Machinery.MAGMA_FURNACE + ".magma_factory")
-for recipe in recipes:
-    if getattr(recipe, "output_fluid_id", None) == "minecraft:lava":
-        magma_factory_recipes.add_recipe(recipe)
+magma_factory_recipes = RecipesCollection(
+    Machinery.MAGMA_FURNACE + ".magma_factory",
+    register=False,
+)
+
+
+def _sync_magma_factory_recipes(*_args):
+    magma_factory_recipes.set_recipes(
+        recipe for recipe in recipes
+        if getattr(recipe, "output_fluid_id", None) == "minecraft:lava"
+    )
+
+
+_sync_magma_factory_recipes()
+recipes.subscribe(_sync_magma_factory_recipes)

@@ -1,12 +1,24 @@
 # coding=utf-8
 """配方数据接口。集合与原实现共用，初始化时在两端分别扩展。"""
+from ..define.recipe_layouts import LAYOUTS as RECIPE_LAYOUTS
 from ..mini_jei.core import (
     RecipesCollection, CategoryType, RecipeBase, Recipe, Input, Output,
-    RegisterRecipe, MarshalOrderedInputs, MarshalOrderedOutputs, UnmarshalOrderedInputs, UnmarshalOrderedOutputs,
+    RegisterRecipe, UnregisterRecipe, RebuildRecipeIndices,
+    AddRecipesChangedListener, RemoveRecipesChangedListener, BatchRecipeUpdates,
+    MarshalOrderedInputs, MarshalOrderedOutputs, UnmarshalOrderedInputs, UnmarshalOrderedOutputs,
     MarshalUnorderedInputs, MarshalUnorderedOutputs,
     UnmarshalUnorderedInputs, UnmarshalUnorderedOutputs,
 )
-from ..mini_jei.machinery.define import MachineRecipeBase, MachineRecipe, GeneratorRecipe
+from ..mini_jei.machinery.define import (
+    MachineRecipeBase, MachineRecipe, GeneratorRecipe,
+    SlotRule, UnorderedSlotGroupRule, FieldRule, RecipeValidationError,
+)
+from ..mini_jei.machinery.custom_spec import (
+    GLOBAL_FORBIDDEN_INPUT_IDS, GLOBAL_FORBIDDEN_OUTPUT_IDS,
+    AddForbiddenInputIds, RemoveForbiddenInputIds,
+    AddForbiddenOutputIds, RemoveForbiddenOutputIds,
+    RegisterCustomRecipeValidator, UnregisterCustomRecipeValidator,
+)
 from ..mini_jei.machinery.large_reaction_pool import LargeReactionPoolRecipe
 from ..mini_jei.machinery.gas_metallurgical_furnace import GasMetallurgicalFurnaceRecipe
 from ..mini_jei.machinery.macerator import (
@@ -70,8 +82,16 @@ __all__ = [
     "ThermalCrackerRecipe", "SmallChemicalReactorRecipe", "SpecializedGrowthChamberRecipe",
     "DistillationColumnRecipe", "DistillationFraction", "DistillationColumnChamberRecipe",
     "RecipesCollection", "CategoryType", "RecipeBase", "Recipe", "Input", "Output",
-    "RegisterRecipe", "MarshalOrderedInputs", "MarshalOrderedOutputs", "UnmarshalOrderedInputs",
+    "RegisterRecipe", "UnregisterRecipe", "RebuildRecipeIndices",
+    "AddRecipesChangedListener", "RemoveRecipesChangedListener", "BatchRecipeUpdates",
+    "MarshalOrderedInputs", "MarshalOrderedOutputs", "UnmarshalOrderedInputs",
     "UnmarshalOrderedOutputs", "MachineRecipeBase", "MachineRecipe", "GeneratorRecipe",
+    "SlotRule", "UnorderedSlotGroupRule", "FieldRule", "RecipeValidationError",
+    "GLOBAL_FORBIDDEN_INPUT_IDS", "GLOBAL_FORBIDDEN_OUTPUT_IDS",
+    "AddForbiddenInputIds", "RemoveForbiddenInputIds",
+    "AddForbiddenOutputIds", "RemoveForbiddenOutputIds",
+    "RegisterCustomRecipeValidator", "UnregisterCustomRecipeValidator",
+    "RECIPE_LAYOUTS",
     "MarshalUnorderedInputs", "MarshalUnorderedOutputs",
     "UnmarshalUnorderedInputs", "UnmarshalUnorderedOutputs",
     "MaceratorRecipe", "MagmaFurnaceRecipe", "RedstoneGeneratorRecipe",

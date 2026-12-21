@@ -1,6 +1,6 @@
 # coding=utf-8
 from skybluetech_scripts.skybluetech.common.define.id_enum import machinery
-from .define import CategoryType, MachineRecipe, Input, Output
+from .define import CategoryType, Input, MachineRecipe, Output, SlotRule
 
 
 def sec(second):
@@ -10,6 +10,16 @@ def sec(second):
 
 class MagmaFurnaceRecipe(MachineRecipe):
     recipe_icon_id = machinery.Machinery.MAGMA_FURNACE
+    allow_player_custom = True
+    input_slot_rules = {
+        CategoryType.ITEM: {0: SlotRule(required=True, max_count=64)},
+    }
+    output_slot_rules = {
+        CategoryType.FLUID: {
+            0: SlotRule(required=True, max_count=4000, integer_only=False),
+        },
+    }
+    max_power_cost = 8800
 
     def __init__(
         self,
@@ -28,30 +38,23 @@ class MagmaFurnaceRecipe(MachineRecipe):
             power_cost,
             tick_duration,
         )
-        self.input_item_id = input_item_id
-        self.is_tag = is_tag
-        self.output_fluid_id = output_fluid_id
-        self.output_volume = output_volume
 
-    def Marshal(self):
-        # type: () -> dict
-        result = {
-            "input_item_id": self.input_item_id,
-            "is_tag": self.is_tag,
-            "output_fluid_id": self.output_fluid_id,
-            "output_volume": self.output_volume,
-            "power_cost": self.power_cost,
-            "tick_duration": self.tick_duration,
-        }
-        return result
+    @property
+    def input_item_id(self):
+        item = (self.inputs or {}).get(CategoryType.ITEM, {}).get(0)
+        return item.id if item is not None else ""
 
-    @classmethod
-    def Unmarshal(cls, data):
-        return cls(
-            input_item_id=data["input_item_id"],
-            is_tag=data["is_tag"],
-            output_fluid_id=data["output_fluid_id"],
-            output_volume=data["output_volume"],
-            power_cost=data["power_cost"],
-            tick_duration=data["tick_duration"],
-        )
+    @property
+    def is_tag(self):
+        item = (self.inputs or {}).get(CategoryType.ITEM, {}).get(0)
+        return item.is_tag if item is not None else False
+
+    @property
+    def output_fluid_id(self):
+        f = (self.outputs or {}).get(CategoryType.FLUID, {}).get(0)
+        return f.id if f is not None else ""
+
+    @property
+    def output_volume(self):
+        f = (self.outputs or {}).get(CategoryType.FLUID, {}).get(0)
+        return f.count if f is not None else 0

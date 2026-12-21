@@ -172,9 +172,10 @@ class GeneratorProcessor(ProcessorBase, BaseGenerator):
     @accepts_slot_reads
     def get_recipe(self, slot_reads=None):
         if self.recipe_index is not None:
-            return self.recipe_index, self.recipes[self.recipe_index]
-        else:
-            return ProcessorBase.get_recipe(self, slot_reads)
+            if 0 <= self.recipe_index < len(self.recipes):
+                return self.recipe_index, self.recipes[self.recipe_index]
+            self.recipe_index = None
+        return ProcessorBase.get_recipe(self, slot_reads)
 
     def recheck_recipe(self):
         recipe_index, recipe = self.get_recipe()

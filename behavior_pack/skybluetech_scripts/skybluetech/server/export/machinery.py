@@ -8,7 +8,9 @@ from ..machinery.basic import (
 )
 from ..machinery.core import RegisterMachine, MachineEventDispatcher
 from ..machinery.core.registry import GetMachineCls, TryGetMachineCls
-from ..machinery.core.pool import GetLoadedMachine, GetMachineWithoutCls
+from ..machinery.core.pool import (
+    GetLoadedMachine, GetMachineWithoutCls, RefreshMachinesForRecipes,
+)
 from ..machinery.basic.multi_block_structure import DetectArea
 
 __all__ = [
@@ -17,5 +19,6 @@ __all__ = [
     "ItemContainer", "MultiBlockStructure", "MultiFluidContainer", "OperationListener",
     "PowerControl", "Processor", "ProcessorBase", "SPControl", "UpgradeControl",
     "WorkRenderer", "RegisterMachine", "MachineEventDispatcher", "GetMachineCls",
-    "TryGetMachineCls", "GetLoadedMachine", "GetMachineWithoutCls", "DetectArea",
+    "TryGetMachineCls", "GetLoadedMachine", "GetMachineWithoutCls",
+    "RefreshMachinesForRecipes", "DetectArea",
 ]

@@ -8,6 +8,9 @@ from skybluetech_scripts.skybluetech.common.define.facing import (
     DXYZ_FACING,
     FACING_DXYZ,
 )
+from skybluetech_scripts.skybluetech.common.mini_jei.core.collection_define import (
+    AddRecipesChangedListener,
+)
 from skybluetech_scripts.tooldelta.utils.timer import ExecLater
 
 from .registry import TryGetMachineCls
@@ -178,3 +181,48 @@ def LoadMachine(dimension, x, y, z, machine_cls):
     transferlib.prepare(machine)
     InvalidateNearbyCaches(dimension, x, y, z)
     return machine
+
+
+def RefreshMachinesForRecipes(collection_name=None):
+    # type: (str | None) -> None
+    "配方集合变更后刷新受影响的已加载机器。"
+    for machine in list(cached_machines.values()):
+        if not hasattr(machine, "recheck_recipe"):
+            continue
+        recipes = getattr(machine, "recipes", None)
+        if collection_name is not None:
+            mach_col = getattr(recipes, "collection_name", None)
+            if machine.block_name != collection_name and mach_col != collection_name:
+                continue
+        if getattr(machine, "_batch", None) is not None:
+            continue
+        try:
+            if hasattr(machine, "recipe_index") and machine.recipe_index is not None:
+                current = getattr(machine, "current_recipe", None)
+                if current is not None and recipes is not None:
+                    found_idx = None
+                    for idx, rcp in enumerate(recipes):
+                        if rcp is current or (hasattr(rcp, "equals") and rcp.equals(current)):
+                            found_idx = idx
+                            break
+                    if found_idx is not None:
+                        machine.recipe_index = found_idx
+                        continue
+                if recipes is None or not (0 <= machine.recipe_index < len(recipes)):
+                    machine.recipe_index = None
+                    machine.recheck_recipe()
+                continue
+            machine.recheck_recipe()
+        except Exception:
+            logger.error(
+                "Refresh machine %s after recipe update failed\n%s",
+                machine.block_name,
+                traceback.format_exc(),
+            )
+
+
+def _on_recipes_collection_changed(collection, _action, *_args):
+    RefreshMachinesForRecipes(collection.collection_name)
+
+
+AddRecipesChangedListener(_on_recipes_collection_changed)

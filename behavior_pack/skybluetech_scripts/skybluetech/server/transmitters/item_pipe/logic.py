@@ -252,16 +252,20 @@ def _legacy_network_tick(network, inputs=None, outputs=None, budget=None):
     slotitem_changed = {}  # type: dict[tuple[int, int, int], set[int]]
     inputs = network.get_input_access_points() if inputs is None else inputs
     outputs = network.get_output_access_points() if outputs is None else outputs
+    if tick_capacity <= 0 or not inputs or not outputs:
+        return 0
     inputs = tuple(
         ap for ap in inputs
         if not logic_module.is_blocked_target(ap.dim, ap.target_pos)
     )
+    if not inputs:
+        return 0
     outputs = tuple(
         ap for ap in outputs
         if not logic_module.is_blocked_target(ap.dim, ap.target_pos)
     )
 
-    if tick_capacity <= 0 or not outputs or not inputs:
+    if not outputs:
         # 没有输出端或没有输入端时不会发生任何搬运, 也就不必广播验证事件
         return 0
 

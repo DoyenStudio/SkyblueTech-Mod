@@ -12,6 +12,7 @@ from skybluetech_scripts.skybluetech.common.define.facing import (
     NEIGHBOR_BLOCKS_ENUM,
     OPPOSITE_FACING,
 )
+from skybluetech_scripts.skybluetech.common.misc.transmitter import TransmitterType
 from skybluetech_scripts.tooldelta.utils.timer import Delay, ExecLater
 
 from skybluetech_scripts.tooldelta.events.event_bus import GetMCServerEventBus
@@ -46,6 +47,10 @@ if 0>1:
 
 _NT = TypeVar("_NT", bound=BaseNetwork)
 _APT = TypeVar("_APT", bound=BaseAccessPoint)
+
+# 每类管线仍每 5 模拟刻结算一次。电网保留原时点，物品和流体错峰，
+# 不改变同一网络内的接入点顺序、轮询游标和五刻传输额度。
+_TICK_PHASES = {TransmitterType.ITEM_PIPE: 2, TransmitterType.FLUID_PIPE: 4}
 
 
 class LogicModule(Generic[_NT, _APT], EventListenerService):
@@ -108,57 +113,32 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
             enable_cache (bool, optional): 是否允许使用缓存
 
         Returns:
-            tuple[set[TransmitterNetwork], set[TransmitterNetwork]]: 分别表示输入和提取模式的传输网络
+            ContainerNode: 各面对应的输入和提取网络
         """
-        if enable_cache:
-            cached_cnode = self.container_nodes_pool.get((dim, (x, y, z)), None)
-            if cached_cnode is not None:
-                if cached_cnode.inited:
-                    return cached_cnode
-                else:
-                    # 鉴于此时能保证容器节点内此面网络为完整的网络, 使用缓存的完整网络
-                    # 需要注意的是, 当新容器加入网络时, 之前的网络则变为不完整 (因为新加入了节点), 此时必须禁用缓存
-                    input_networks = cached_cnode.inputs.copy()
-                    output_networks = cached_cnode.outputs.copy()
-            else:
-                input_networks = {}  # type: dict[int, _NT | None]
-                output_networks = {}  # type: dict[int, _NT | None]
-        else:
-            input_networks = {}  # type: dict[int, _NT | None]
-            output_networks = {}  # type: dict[int, _NT | None]
-        _exists = exists or set()  # type: set[PosData]
+        key = (dim, (x, y, z))
+        cached = self.container_nodes_pool.get(key) if enable_cache else None
+        if cached is not None and cached.inited:
+            return cached
+        walked = exists if exists is not None else set()  # type: set[PosData]
         for facing, (dx, dy, dz) in enumerate(NEIGHBOR_BLOCKS_ENUM):
-            if facing in input_networks:
-                if facing not in output_networks:
-                    output_networks[facing] = None
-                continue
-            if facing in output_networks:
-                if facing not in input_networks:
-                    input_networks[facing] = None
+            if cached is not None and facing not in cached.uninited_faces:
                 continue
             next_pos = (x + dx, y + dy, z + dz)
-            # old_network = self.nodes_pool.get(dim, {}).get(next_pos)
-            network = self.get_and_init_network(dim, next_pos, _exists)
-            if network is None:
-                input_networks[facing] = output_networks[facing] = None
+            if next_pos in walked or (enable_cache and next_pos in self.nodes_pool.get(dim, {})):
                 continue
-            # if old_network is not None:
-            #     old_network.flush_from(network)
-            self.apply_network_to_pool(network)
-            p = self.access_point_cls(
-                dim, x + dx, y + dy, z + dz, OPPOSITE_FACING[facing], -1
-            )  # -1 表示输入输出模式未知
-            if p in network.group_inputs:
-                input_networks[facing] = network
-                if p not in network.group_outputs:
-                    output_networks[facing] = None
-            if p in network.group_outputs:
-                output_networks[facing] = network
-                if p not in network.group_inputs:
-                    input_networks[facing] = None
-        new_cnode = self.container_nodes_pool[(dim, (x, y, z))] = ContainerNode(
-            input_networks, output_networks
-        )
+            network = self.get_and_init_network(dim, next_pos, walked)
+            if network is not None:
+                self.apply_network_to_pool(network)
+
+        # 后一个面发现的管线可能接管前一个面，六面必须取自重建完成后的索引。
+        input_networks = {}  # type: dict[int, _NT | None]
+        output_networks = {}  # type: dict[int, _NT | None]
+        for facing, (dx, dy, dz) in enumerate(NEIGHBOR_BLOCKS_ENUM):
+            ap = self.access_points_pool.get((dim, x + dx, y + dy, z + dz, OPPOSITE_FACING[facing]))
+            network = ap.get_bounded_network() if ap is not None else None
+            input_networks[facing] = network if network is not None and ap in network.group_inputs else None
+            output_networks[facing] = network if network is not None and ap in network.group_outputs else None
+        new_cnode = self.container_nodes_pool[key] = ContainerNode(input_networks, output_networks)
         return new_cnode
 
     def GetNetworkByTransmitter(
@@ -186,7 +166,7 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
             bool: 是否设置成功
         """
         network = access_point.get_bounded_network()
-        if not isinstance(network, self.network_cls):
+        if not isinstance(network, self.network_cls) or network not in self.networks_pool:
             return False
         if io_mode not in (AP_MODE_INPUT, AP_MODE_OUTPUT):
             return False
@@ -198,6 +178,8 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
             else access_point in network.group_inputs
         )
         cnode = self.GetContainerNode(network.dim, *access_point.target_pos)
+        if network not in self.networks_pool:
+            return False
         if io_mode == AP_MODE_INPUT:
             cnode.set_face(
                 OPPOSITE_FACING[access_point.access_facing], AP_MODE_OUTPUT, None
@@ -308,6 +290,8 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
         from ... import transferlib
         blocks = GetBlockInfoComp()
         for network in list(self.networks_pool):
+            if network not in self.networks_pool:
+                continue
             changed = False
             for x, y, z in network.nodes:
                 if capability == "radium:energy":
@@ -371,11 +355,10 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
 
         first_transmitter_name = start_bname
 
-        queue = deque([start])
+        queue = deque([(start, block_state_comp.GetBlockStates(start, dim) or {})])
         while queue:
-            current = queue.popleft()
+            current, block_states = queue.popleft()
             cx, cy, cz = current
-            block_states = block_state_comp.GetBlockStates(current, dim) or {}
 
             _i = set()  # type: set[_APT]
             _o = set()  # type: set[_APT]
@@ -396,8 +379,14 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
                         continue
                     if xyz in walked:
                         continue
+                    # 两段管线和扳手操作一样，要求双方都有连接记录。单侧
+                    # 残留的连接不能让网络随搜索起点改变，也不补写另一侧。
+                    neighbor_states = block_state_comp.GetBlockStates(xyz, dim) or {}
+                    reverse = "skybluetech:connection_" + FACING_EN[OPPOSITE_FACING[facing]]
+                    if not neighbor_states.get(reverse, False):
+                        continue
                     walked.add(xyz)
-                    queue.append(xyz)
+                    queue.append((xyz, neighbor_states))
                     continue
                 elif self.transmittable_block_check_func(block_name, dim, xyz, OPPOSITE_FACING[facing]):
                     custom_provider_checker = self.provider_check_func
@@ -464,10 +453,40 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
         Returns:
             TransmitterNetwork (optional): 传输网络
         """
-        network = self.bfs_find_connections(dim, start, exists)
+        walked = exists if exists is not None else set()
+        network = self.bfs_find_connections(dim, start, walked)
         if network is None:
             return None
+        pending = set()
+        self._register_network(network, walked, pending)
+        # 区块分批加载或切断管线时，新网络可能只覆盖旧网络的一部分。
+        # 按实际连接重建余下的分支；已遍历的节点不能再次被接管。
+        while pending:
+            pos = pending.pop()
+            if pos in walked or pos in self.nodes_pool[dim]:
+                continue
+            branch = self.bfs_find_connections(dim, pos, walked)
+            if branch is not None:
+                self._register_network(branch, walked, pending)
+                self.apply_network_to_pool(branch)
+        return network
+
+    def _register_network(self, network, walked, pending):
+        # type: (_NT, set[PosData], set[PosData]) -> None
+        dim = network.dim
         dim_datas = self.nodes_pool.setdefault(dim, WeakValueDictionary())
+        # BFS 可能跨过多个已加载的区块。只覆盖坐标索引会让旧网络继续
+        # 留在调度集合中，对同一批机器重复供电和搬运。
+        replaced = set(dim_datas.get(node) for node in network.nodes)
+        replaced.discard(None)
+        for old in replaced:
+            pending.update(old._nodes_to_discard.difference(walked))
+            self.delete_network(old)
+        if replaced:
+            # 流体网络的构造早于旧网络的最后一次保存，按新锚点重读。
+            load_network_data = getattr(network, "load_network_data", None)
+            if load_network_data is not None:
+                load_network_data()
         self.networks_pool.add(network)
         for node in network.nodes:
             dim_datas[node] = network
@@ -476,7 +495,6 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
             self.access_points_pool[
                 (network.dim, ap.x, ap.y, ap.z, ap.access_facing)
             ] = ap
-        return network
 
     def clean_nearby_network(self, dim, x, y, z):
         # type: (int, int, int, int) -> None
@@ -532,33 +550,34 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
     def delete_network(self, network):
         # type: (_NT) -> None
         "完全清除一个网络。"
+        if network not in self.networks_pool:
+            return
+        owners = self.nodes_pool.get(network.dim, {})
         save_network_data = getattr(network, "save_network_data", None)
         if save_network_data is not None:
-            save_network_data()
+            # 过期网络不得把旧缓冲写回已由其他网络接管的存储点。
+            store_node = getattr(network, "get_data_store_node", None)
+            if store_node is None or owners.get(store_node()) is network:
+                save_network_data()
         self.invalidate_network_machines(network)
         all_aps = network.group_inputs | network.group_outputs  # type: set[_APT]
         for ap in all_aps:
-            res = self.access_points_pool.pop(
-                (
-                    network.dim,
-                    ap.x,
-                    ap.y,
-                    ap.z,
-                    ap.access_facing,
-                ),
-                None,
-            )
-            if res is None:
-                print("[Error] delete network at ap@{} failed: empty".format(ap))
+            key = (network.dim, ap.x, ap.y, ap.z, ap.access_facing)
+            if self.access_points_pool.get(key) is ap:
+                del self.access_points_pool[key]
             cnode = self.container_nodes_pool.get((network.dim, ap.target_pos))
             if cnode is None:
                 continue
-            cnode.set_face(OPPOSITE_FACING[ap.access_facing], AP_MODE_INPUT, None)
-            cnode.set_face(OPPOSITE_FACING[ap.access_facing], AP_MODE_OUTPUT, None)
+            face = OPPOSITE_FACING[ap.access_facing]
+            if cnode.inputs.get(face) is network:
+                cnode.set_face(face, AP_MODE_INPUT, None)
+            if cnode.outputs.get(face) is network:
+                cnode.set_face(face, AP_MODE_OUTPUT, None)
             if cnode.all_empty():
                 self.container_nodes_pool.pop((network.dim, ap.target_pos), None)
-        for node in network.nodes.copy():
-            self.nodes_pool.get(network.dim, {}).pop(node, None)
+        for node in network.nodes:
+            if owners.get(node) is network:
+                del owners[node]
         self.networks_pool.discard(network)
 
     def _get_batch_removed_nodes(self):
@@ -724,11 +743,15 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
                 _block_states.update(states)
                 block_state_comp.SetBlockStates((x, y, z), _block_states, dim)
 
-    def refresh_nearby_transmitter_connections(self, dim, x, y, z):
-        # type: (int, int, int, int) -> None
+    def refresh_nearby_transmitter_connections(self, dim, x, y, z, checked=None):
+        # type: (int, int, int, int, set[PosData] | None) -> None
         block_info_comp = GetBlockInfoComp()
         for dx, dy, dz in NEIGHBOR_BLOCKS_ENUM:
             tx, ty, tz = x + dx, y + dy, z + dz
+            if checked is not None:
+                if (tx, ty, tz) in checked:
+                    continue
+                checked.add((tx, ty, tz))
             block_name = (block_info_comp.GetBlockNew(
                 (tx, ty, tz),
                 dim,
@@ -848,65 +871,36 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
 
     def refresh_loaded_block_entities(self, dim, block_entities):
         # type: (int, list[dict]) -> None
+        transmitters = []
+        containers = []
+        for entry in block_entities:
+            pos = (entry["posX"], entry["posY"], entry["posZ"])
+            name = entry["blockName"]
+            if self.transmitter_check_func(name):
+                self.discover_energy_faces(dim, pos)
+                self.refresh_transmitter_connections(dim, pos[0], pos[1], pos[2], name)
+                transmitters.append(pos)
+            if self.transmittable_block_check_func(name, dim, pos):
+                containers.append(pos)
+
+        # 整批连接状态先清理完再搜索。相邻机器常共用同一条管线，
+        # 区块内的每个邻居只检查一次，避免顺序不同产生过期接入点。
+        checked = set(transmitters)
+        for x, y, z in transmitters + containers:
+            self.refresh_nearby_transmitter_connections(dim, x, y, z, checked)
+
         rebuilt_nodes = set()  # type: set[PosData]
-        for block_entity_posdata in block_entities:
-            x = block_entity_posdata["posX"]
-            y = block_entity_posdata["posY"]
-            z = block_entity_posdata["posZ"]
-            blockName = block_entity_posdata["blockName"]
-            if not self.transmitter_check_func(blockName):
+        for pos in transmitters:
+            if pos in rebuilt_nodes:
                 continue
-            self.discover_energy_faces(dim, (x, y, z))
-            self.refresh_transmitter_connections(dim, x, y, z, blockName)
-            self.refresh_nearby_transmitter_connections(dim, x, y, z)
-            if (x, y, z) in rebuilt_nodes:
-                continue
-            old_networks = set()
-            old_network = self.GetNetworkByTransmitter(
-                dim, x, y, z, force_use_cached=True
-            )
-            if old_network is not None:
-                old_networks.add(old_network)
-            current_states = GetBlockStateComp().GetBlockStates((x, y, z), dim) or {}
-            block_info_comp = GetBlockInfoComp()
-            for facing, (dx, dy, dz) in enumerate(NEIGHBOR_BLOCKS_ENUM):
-                neighbor_pos = (x + dx, y + dy, z + dz)
-                neighbor_name = (block_info_comp.GetBlockNew(
-                    neighbor_pos,
-                    dim,
-                ) or {}).get("name")
-                if neighbor_name is None or not self.transmitter_can_connect(
-                    blockName, neighbor_name
-                ):
-                    continue
-                if not current_states.get(
-                    "skybluetech:connection_" + FACING_EN[facing], False
-                ):
-                    # 连接已被扳手切断, 对侧属于独立网络, 不参与本节点的重建
-                    continue
-                old_network = self.GetNetworkByTransmitter(
-                    dim, x + dx, y + dy, z + dz, force_use_cached=True
-                )
-                if old_network is not None:
-                    old_networks.add(old_network)
-            for old_network in old_networks:
-                self.delete_network(old_network)
-            network = self.GetNetworkByTransmitter(dim, x, y, z, disable_cache=True)
+            network = self.get_and_init_network(dim, pos, rebuilt_nodes)
             if network is not None:
                 self.apply_network_to_pool(network)
-                rebuilt_nodes.update(network.nodes)
 
-        for block_entity_posdata in block_entities:
-            x = block_entity_posdata["posX"]
-            y = block_entity_posdata["posY"]
-            z = block_entity_posdata["posZ"]
-            blockName = block_entity_posdata["blockName"]
-            if not self.transmittable_block_check_func(blockName, dim, (x, y, z)):
-                continue
-            # 先清掉四周管道里已经失效的连接, 再重建容器网络,
-            # 否则 BFS 会按旧 state 把已经不存在的接入点又建回来
-            self.refresh_nearby_transmitter_connections(dim, x, y, z)
-            self.clean_container_networks(dim, x, y, z)
+        # 强制刷新六面，但沿用本批的遍历记录。区块外接入的网络仍会
+        # 首次重建，不能为每台容器各拆建一次整张网络。
+        for x, y, z in containers:
+            self.GetContainerNode(dim, x, y, z, rebuilt_nodes, enable_cache=False)
 
     def apply_network_to_pool(self, network):
         # type: (_NT) -> None
@@ -1084,8 +1078,8 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
     @EventListenerService.Listen(OnSimTickServerEvent)
     def onWorldTick(self, _):
         self._tick_counter += 1
-        if self._tick_counter % 5 == 0:
+        if self._tick_counter % 5 == _TICK_PHASES.get(self.network_cls.network_type, 0):
             for network in list(self.networks_pool):
-                if not network.enabled:
+                if network not in self.networks_pool or not network.enabled:
                     continue
                 self.on_network_tick(network)

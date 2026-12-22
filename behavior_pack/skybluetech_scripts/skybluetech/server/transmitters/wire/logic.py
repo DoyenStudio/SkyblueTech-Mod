@@ -99,12 +99,15 @@ def onNetworkTick(network):
     inputs = network.get_input_access_points()
     outputs = network.get_output_access_points()
     transfered_rf = 0
+    # The cache belongs to this dispatch. RF levels are always read live.
+    resolved = {}
     for output in outputs:
         try:
-            moved = transfer_from_port(output, inputs, int(tick_capacity))
+            moved = transfer_from_port(output, inputs, int(tick_capacity), resolved)
         except Exception as exc:
             if transferlib.api is None or not isinstance(exc, transferlib.api.TransactionError):
                 raise
+            resolved.clear()
             continue
         transfered_rf += moved
         tick_capacity -= moved
@@ -145,9 +148,27 @@ def distribute_legacy(source, targets, budget):
     return moved
 
 
-def transfer_from_port(output, inputs, budget):
+def _transactional_targets(group, resolved):
+    # Preserve Radium's ordered alias rule even when a later combined port
+    # shares a cell with a full machine. A full cell still claims its place.
+    endpoints = []
+    full = set()
+    for _, target, access in group:
+        if full and not full.isdisjoint(target.storage_ids):
+            continue
+        cell = transferlib.full_wire_cell(access, target, resolved)
+        if cell is None:
+            endpoints.append(target)
+        else:
+            full.add(cell)
+    return endpoints
+
+
+def transfer_from_port(output, inputs, budget, resolved=None):
     if budget <= 0 or not inputs:
         return 0
+    if resolved is None:
+        resolved = {}
     api = transferlib.api
     native = energy._get_energy_handler_unchecked(
         output.target_pos, output.dim, OPPOSITE_FACING[output.access_facing]
@@ -168,16 +189,16 @@ def transfer_from_port(output, inputs, budget):
             if access.target_pos == output.target_pos:
                 continue
             if source is not None:
-                target = transferlib.at_access(api.ENERGY, access)
+                target = transferlib.wire_input(access, resolved)
                 if target is not None:
-                    yield True, target
+                    yield True, target, access
                     continue
             if native is not None:
                 target = energy._get_energy_handler_unchecked(
                     access.target_pos, access.dim, OPPOSITE_FACING[access.access_facing]
                 )
                 if target is not None:
-                    yield False, target
+                    yield False, target, access
 
     remaining = budget
     if source is not None:
@@ -186,6 +207,7 @@ def transfer_from_port(output, inputs, budget):
             with api.open_transaction() as probe:
                 remaining = source.extract(budget, probe)
         except api.TransactionError:
+            resolved.clear()
             return 0
         if remaining <= 0:
             return 0
@@ -194,15 +216,20 @@ def transfer_from_port(output, inputs, budget):
     for transactional, group in groupby(list(targets()), lambda pair: pair[0]):
         if not remaining:
             break
-        endpoints = [target for _, target in group]
         if transactional:
             try:
+                endpoints = _transactional_targets(group, resolved)
+                if not endpoints:
+                    continue
                 with api.open_transaction() as tx:
                     moved = api.distribute_energy(source, endpoints, remaining, tx)
-                    tx.commit()
+                    if moved:
+                        tx.commit()
             except api.TransactionError:
+                resolved.clear()
                 break
         else:
+            endpoints = [target for _, target, _access in group]
             moved = distribute_legacy(native, endpoints, remaining)
         remaining -= moved
     return available - remaining

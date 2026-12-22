@@ -11,6 +11,7 @@ api = None
 _probe_ticks = 0
 _refresh_pending = False
 _energy_revision = None
+_base_machine = None
 
 
 def loaded(machine):
@@ -171,6 +172,9 @@ def ordinary_energy(machine):
     cell = getattr(machine, "_radium_rf", None)
     if cell is None:
         return None
+    cached = getattr(machine, "_radium_energy_handler", None)
+    if cached is not None and cached[0] is cell:
+        return cached[1]
 
     def inserted(amount):
         from .machinery.basic import GUIControl, PowerControl
@@ -189,26 +193,90 @@ def ordinary_energy(machine):
         if hasattr(machine, "_output_sum"):
             machine._output_sum += amount
 
-    return api.create_energy_handler(
+    handler = api.create_energy_handler(
         (cell,), lambda _: machine.store_rf_max,
         can_insert=lambda: getattr(machine, "enable_input", True),
         can_extract=lambda: getattr(machine, "enable_output", True),
         max_insert=lambda: machine.GetEnergyTransferLimits(5)[0],
         max_extract=lambda: machine.GetEnergyTransferLimits(5)[1],
-        valid=lambda: loaded(machine), on_insert=inserted, on_extract=extracted, owner=machine)
+        valid=lambda: loaded(machine) and machine._radium_rf is cell,
+        on_insert=inserted, on_extract=extracted, owner=machine)
+    # The callbacks read live limits, flags and capacity. Re-preparing the
+    # machine installs a different cell and must also replace this handler.
+    machine._radium_energy_handler = (cell, handler)
+    return handler
+
+
+def wire_input(access, resolved):
+    """Reuse only a direct machine view within one wire settlement."""
+    cached = resolved.get(id(access))
+    if cached is not None:
+        owner, port, face, cell, endpoint = cached
+        views = getattr(port, "_radium_energy_views", None)
+        if (owner is api and face == OPPOSITE_FACING[access.access_facing]
+                and port is GetLoadedMachine(access.dim, *access.target_pos)
+                and port.energy_io_mode[face] == 0 and getattr(port, "_radium_rf", None) is cell
+                and views is not None and views[0] is cell
+                and views[1].get((face, 0)) is endpoint.handler):
+            try:
+                # Re-check provider revision, chunk and actual block after callbacks.
+                endpoint.check()
+            except api.TransactionError:
+                pass
+            else:
+                return endpoint
+        del resolved[id(access)]
+    return at_access(api.ENERGY, access)
+
+
+def full_wire_cell(access, endpoint, resolved=None):
+    """Only an ordinary, single-cell input can prove it will accept zero RF."""
+    global _base_machine
+    if _base_machine is None:
+        from .machinery.basic.base_machine import BaseMachine
+        _base_machine = BaseMachine
+    port = GetLoadedMachine(access.dim, *access.target_pos)
+    face = OPPOSITE_FACING[access.access_facing]
+    if port is None or port.energy_io_mode[face] != 0:
+        return None
+    machine = port.getMachineRef() if hasattr(port, "getMachineRef") else port
+    # Overrides may flush pending work, redirect RF or accept unlimited input.
+    cell = getattr(machine, "_radium_rf", None)
+    if cell is None or type(machine).GetEnergyTransferLimits != _base_machine.GetEnergyTransferLimits:
+        return None
+    # Redirects, combined stores and external providers must always be queried.
+    identities = endpoint.storage_ids
+    if len(identities) != 1 or cell not in identities:
+        return None
+    if port is machine and resolved is not None and id(access) not in resolved:
+        views = getattr(port, "_radium_energy_views", None)
+        view = views[1].get((face, 0)) if views is not None and views[0] is cell else None
+        if (view is not None and view is getattr(endpoint, "handler", None)
+                and callable(getattr(endpoint, "check", None))):
+            resolved[id(access)] = (api, port, face, cell, endpoint)
+    return cell if machine.store_rf >= machine.store_rf_max else None
 
 
 def energy_port(dim, pos, face):
-    from .machinery.battery_matrix import BatteryMatrix
-    from .machinery.interfaces import EnergyInputInterface, EnergyOutputInterface
-    from .machinery.rf_repeater_plant.core import RFRepeaterPlant, MODE_OUTPUT
     port = GetLoadedMachine(dim, *pos)
     if face is None or port is None or port.energy_io_mode[face] not in (0, 1):
         return None
+    mode = port.energy_io_mode[face]
+    # Only ordinary, direct ports have stable backing. Radium still creates
+    # a fresh outer guard for every query, including block/chunk checks.
+    views = getattr(port, "_radium_energy_views", None)
+    if views is not None and views[0] is port._radium_rf:
+        view = views[1].get((face, mode))
+        if view is not None:
+            return view
+    from .machinery.battery_matrix import BatteryMatrix
+    from .machinery.interfaces import EnergyInputInterface, EnergyOutputInterface
+    from .machinery.rf_repeater_plant.core import RFRepeaterPlant, MODE_OUTPUT
     redirected = isinstance(port, (EnergyInputInterface, EnergyOutputInterface))
     machine = port.getMachineRef() if redirected else port
-    if machine is None or not loaded(machine):
+    if machine is None or (redirected and not loaded(machine)):
         return None
+    cache_view = False
     if isinstance(machine, BatteryMatrix):
         handler = battery_port(machine)
     elif isinstance(machine, RFRepeaterPlant) and port.energy_io_mode[face] == 0:
@@ -224,12 +292,17 @@ def energy_port(dim, pos, face):
         handler = machine._radium_void
     else:
         handler = ordinary_energy(machine)
+        cache_view = not redirected
     if handler is None:
         return None
-    mode = port.energy_io_mode[face]
-    return api.energy_view(handler, can_insert=mode == 0, can_extract=mode == 1,
-                           valid=lambda: loaded(port) and loaded(machine) and port.energy_io_mode[face] == mode
-                           and (not redirected or port.getMachineRef() is machine))
+    view = api.energy_view(handler, can_insert=mode == 0, can_extract=mode == 1,
+                          valid=lambda: loaded(port) and port.energy_io_mode[face] == mode
+                          and (not redirected or (loaded(machine) and port.getMachineRef() is machine)))
+    if cache_view:
+        if views is None or views[0] is not port._radium_rf:
+            views = port._radium_energy_views = (port._radium_rf, {})
+        views[1][face, mode] = view
+    return view
 
 
 def supports_items():

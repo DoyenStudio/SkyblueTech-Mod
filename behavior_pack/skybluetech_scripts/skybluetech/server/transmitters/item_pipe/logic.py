@@ -542,7 +542,9 @@ def _get_chest_pair(network, xyz):
 def _invalidate_container(network, xyz, invalidate_structure=False):
     # type: (ItemPipeNetwork, tuple[int, int, int], bool) -> None
     "容器内容/方块变化后使该容器的缓存失效, 下次 tick 重新读取"
+    network.wake_transfer()
     if invalidate_structure:
+        network._cache_endpoints.clear()
         old_pair = network._cache_chest_pairs.pop(xyz, MISSING)
         network._cache_block_names.pop(xyz, None)
         network._cache_slotposes.pop(xyz, None)

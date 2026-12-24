@@ -22,8 +22,23 @@ class ItemPipeNetwork(BaseNetwork["ItemPipeAccessPoint"]):
         self._cache_slotposes = {}  # type: dict[tuple[int, int, int], tuple[tuple[int, ...], tuple[int, ...]]]
         self._cache_slotitems = {}  # type: dict[tuple[int, int, int], dict[int, Item | None]]
         self._cache_chest_pairs = {}  # type: dict[tuple[int, int, int], tuple[int, int, int] | None]
+        # Radium 端口句柄缓存与空闲轮询退避状态（事件变化时立刻归零唤醒）
+        self._cache_endpoints = {}
+        self._idle_steps = 0
+        self._poll_countdown = 0
         # 输出端轮询游标, 用于公平分配容量
         self._output_cursor = 0
+
+    def wake_transfer(self):
+        # type: () -> None
+        self._idle_steps = 0
+        self._poll_countdown = 0
+
+    def invalidate_sorted_access_points(self):
+        # type: () -> None
+        super(ItemPipeNetwork, self).invalidate_sorted_access_points()
+        self._cache_endpoints.clear()
+        self.wake_transfer()
 
     @classmethod
     def calc_transfer_speed(cls, block_name):

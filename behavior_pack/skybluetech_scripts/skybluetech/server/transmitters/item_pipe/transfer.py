@@ -1,12 +1,19 @@
 # coding=utf-8
 """Pair-wise optional transactions; native inventories remain host-owned."""
-from skybluetech_scripts.tooldelta.srv import GetItemComp
-
 from ... import transferlib
 
 # 空闲网络退避步数（每步 5 模拟刻）：0 -> 5t, 1 -> 10t, 3 -> 20t, 5 -> 30t（1.5s 上限）。
 # 容器变化事件或成功搬运会立刻归零唤醒。
 _IDLE_BACKOFF = (0, 1, 3, 5)
+# 所有非空槽位均可直接抽取的原版容器类型，无需额外 extract 探针。
+_DIRECT_EXTRACT_KINDS = frozenset((
+    "chest",
+    "barrel",
+    "shulker",
+    "hopper",
+    "dispenser",
+    "dropper",
+))
 
 
 def _clear_inventory_cache(network, clear_endpoints=False, wake_all=False):
@@ -79,7 +86,24 @@ def _get_endpoint(network, api, ap):
     return endpoint
 
 
-def _move(api, source, target, budget, input_ap, read_slots, source_port=None, cached_resources=None):
+def _is_direct_extract_source(source, source_port):
+    if source_port is not None:
+        return True
+    handler = getattr(source, "handler", source)
+    return getattr(handler, "kind", None) in _DIRECT_EXTRACT_KINDS
+
+
+def _filter_extractable(api, source, resources, tx):
+    extractable = []
+    for resource in resources:
+        with api.open_transaction(tx) as probe:
+            if source.extract(resource, 1, probe) > 0:
+                extractable.append(resource)
+    return tuple(extractable)
+
+
+def _move(api, source, target, budget, input_ap, read_slots, source_port=None,
+          cached_resources=None, rejected=None, full_inputs=None):
     moved = 0
     source_ids = source.storage_ids
     if not source_ids or not target.storage_ids:
@@ -87,15 +111,22 @@ def _move(api, source, target, budget, input_ap, read_slots, source_port=None, c
     source_slot_count = len(source_port.outputs) if source_port is not None else len(source_ids)
     if source_slot_count <= 0:
         return 0, True, ()
+    if (cached_resources is not None and rejected
+            and all((input_ap, resource) in rejected for resource in cached_resources)):
+        return 0, False, cached_resources
     with api.open_transaction() as tx:
         # A full machine input cannot accept anything from a large chest.
         # Read the real slots via the same transaction, never a tick cache.
         port = _machine_port(input_ap, target)
         if port is not None:
             if not port.inputs:
+                if full_inputs is not None:
+                    full_inputs.add(input_ap)
                 return 0, False, cached_resources
             if len(port.inputs) < source_slot_count:
                 if all(target.get_amount(i, tx) >= target.get_capacity(i) for i in port.inputs):
+                    if full_inputs is not None:
+                        full_inputs.add(input_ap)
                     return 0, False, cached_resources
         # Bulk extraction preserves custom endpoint rules. Repeated identities
         # need only one attempt, even when they occupy several sparse slots.
@@ -123,7 +154,12 @@ def _move(api, source, target, budget, input_ap, read_slots, source_port=None, c
                 if resource not in seen:
                     seen.add(resource)
                     resources.append(resource)
-            resources = tuple(resources)
+            if not _is_direct_extract_source(source, source_port):
+                resources = _filter_extractable(api, source, resources, tx)
+                if not resources:
+                    return 0, True, ()
+            else:
+                resources = tuple(resources)
         else:
             slots = source.get_slots()
             if not slots:
@@ -138,18 +174,51 @@ def _move(api, source, target, budget, input_ap, read_slots, source_port=None, c
                 resources.append(resource)
             if not resources:
                 return 0, True, ()
-            resources = tuple(resources)
+            if not _is_direct_extract_source(source, source_port):
+                resources = _filter_extractable(api, source, resources, tx)
+                if not resources:
+                    return 0, True, ()
+            else:
+                resources = tuple(resources)
         for resource in resources:
-            if port is not None and not any(target.is_valid(i, resource) for i in port.inputs):
+            if rejected is not None and (input_ap, resource) in rejected:
                 continue
-            moved += api.move_item(source, target, resource, budget - moved, tx)
-            if moved == budget:
-                break
+            if port is not None and not any(target.is_valid(i, resource) for i in port.inputs):
+                if rejected is not None:
+                    rejected.add((input_ap, resource))
+                continue
+            delta = api.move_item(source, target, resource, budget - moved, tx)
+            if delta > 0:
+                moved += delta
+                if moved == budget:
+                    break
+            elif rejected is not None:
+                rejected.add((input_ap, resource))
         # No movement means no writes. Abort the probe instead of verifying
         # every slot in a read-only source inventory twice at root commit.
         if moved:
             tx.commit()
     return moved, False, (None if moved else resources)
+
+
+def _clear_rejected_for_source(rejected, full_inputs, output_pos, pair_pos):
+    if full_inputs:
+        for ap in list(full_inputs):
+            if ap.target_pos == output_pos or ap.target_pos == pair_pos:
+                full_inputs.discard(ap)
+    if rejected:
+        for entry in list(rejected):
+            pos = entry[0].target_pos
+            if pos == output_pos or pos == pair_pos:
+                rejected.discard(entry)
+
+
+def _flush_legacy_inputs(network, legacy_inputs, output_ap, budget, legacy_tick):
+    if not legacy_inputs or budget <= 0:
+        return 0
+    batch = tuple(legacy_inputs)
+    del legacy_inputs[:]
+    return legacy_tick(network, batch, (output_ap,), budget)
 
 
 def tick(network):
@@ -161,6 +230,7 @@ def tick(network):
         InvalidateContainerCaches,
         _get_block_name,
         _get_chest_pair,
+        _get_container_slotposes,
         _legacy_network_tick,
         logic_module,
     )
@@ -197,18 +267,23 @@ def tick(network):
     network._output_cursor = (start + 1) % len(outputs)
     outputs = _unique_chests(network, outputs[start:] + outputs[:start])
     inputs = _unique_chests(network, inputs)
-    native_items = GetItemComp()
     read_slots = getattr(api, "read_item_slots", None)
     had_error = False
+    rejected = set()
+    full_inputs = set()
 
     for output_ap in outputs:
         pair_pos = _get_chest_pair(network, output_ap.target_pos)
         source = None
         source_port = None
         source_queried = False
+        source_legacy_size = None
         cached_resources = None
+        legacy_inputs = []
         for input_ap in inputs:
             if input_ap.target_pos in (output_ap.target_pos, pair_pos):
+                continue
+            if input_ap in full_inputs:
                 continue
             try:
                 if not source_queried:
@@ -222,13 +297,27 @@ def tick(network):
                         break
                 # Exceptions are not evidence of an unsupported port and
                 # never cause fallback.
-                target = _get_endpoint(network, api, input_ap)
+                target = _get_endpoint(network, api, input_ap) if source is not None else None
                 if source is not None and target is not None:
+                    if legacy_inputs:
+                        cached_resources = None
+                        moved = _flush_legacy_inputs(
+                            network, legacy_inputs, output_ap, budget, _legacy_network_tick
+                        )
+                        if moved:
+                            _clear_rejected_for_source(
+                                rejected, full_inputs, output_ap.target_pos, pair_pos
+                            )
+                            budget -= moved
+                            if budget <= 0:
+                                network.wake_transfer()
+                                return
                     if not target.storage_ids:
+                        full_inputs.add(input_ap)
                         continue
                     moved, source_empty, cached_resources = _move(
                         api, source, target, budget, input_ap, read_slots,
-                        source_port, cached_resources
+                        source_port, cached_resources, rejected, full_inputs
                     )
                     if source_empty:
                         break
@@ -236,22 +325,30 @@ def tick(network):
                         _clear_inventory_cache(network)
                         InvalidateContainerCaches(network.dim, output_ap.target_pos)
                         InvalidateContainerCaches(network.dim, input_ap.target_pos)
+                        _clear_rejected_for_source(
+                            rejected, full_inputs, output_ap.target_pos, pair_pos
+                        )
+                    budget -= moved
                 else:
-                    cached_resources = None
-                    source_size = native_items.GetContainerSize(output_ap.target_pos, network.dim)
-                    target_size = native_items.GetContainerSize(input_ap.target_pos, network.dim)
-                    if not source_size or source_size <= 0 or not target_size or target_size <= 0:
+                    if source_legacy_size is None:
+                        source_legacy_size = len(
+                            _get_container_slotposes(network, output_ap.target_pos)[0]
+                        )
+                    if source_legacy_size <= 0:
+                        break
+                    if not _get_container_slotposes(network, input_ap.target_pos)[0]:
                         continue
-                    # This call writes all its pending native changes before
-                    # returning; no old snapshot survives across a transaction.
-                    moved = _legacy_network_tick(
-                        network, (input_ap,), (output_ap,), budget)
-                budget -= moved
+                    legacy_inputs.append(input_ap)
+                    continue
             except api.TransactionError:
                 had_error = True
                 _clear_inventory_cache(network, clear_endpoints=True, wake_all=True)
+                rejected.clear()
+                full_inputs.clear()
+                del legacy_inputs[:]
                 source_queried = False
                 source_port = None
+                source_legacy_size = None
                 cached_resources = None
                 continue
             except Exception:
@@ -260,6 +357,19 @@ def tick(network):
             if budget <= 0:
                 network.wake_transfer()
                 return
+
+        if legacy_inputs and budget > 0:
+            moved = _flush_legacy_inputs(
+                network, legacy_inputs, output_ap, budget, _legacy_network_tick
+            )
+            if moved:
+                _clear_rejected_for_source(
+                    rejected, full_inputs, output_ap.target_pos, pair_pos
+                )
+                budget -= moved
+                if budget <= 0:
+                    network.wake_transfer()
+                    return
 
     if budget < initial_budget or had_error:
         network.wake_transfer()

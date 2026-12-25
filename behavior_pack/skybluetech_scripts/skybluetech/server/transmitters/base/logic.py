@@ -98,6 +98,7 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
         self.enable_listeners()
         self._instances[network_cls.__module__ + "." + network_cls.__name__] = self
         self._tick_counter = 0
+        self._phase_cursor = _TICK_PHASES.get(network_cls.network_type, 0)
 
     def GetContainerNode(self, dim, x, y, z, exists=None, enable_cache=True):
         # type: (int, int, int, int, set[PosData] | None, bool) -> ContainerNode[_NT]
@@ -488,6 +489,9 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
             if load_network_data is not None:
                 load_network_data()
         self.networks_pool.add(network)
+        if getattr(network, "_tick_phase", None) is None:
+            network._tick_phase = self._phase_cursor % 5
+            self._phase_cursor += 1
         for node in network.nodes:
             dim_datas[node] = network
         all_aps = network.group_inputs | network.group_outputs  # type: set[_APT]
@@ -1078,8 +1082,15 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
     @EventListenerService.Listen(OnSimTickServerEvent)
     def onWorldTick(self, _):
         self._tick_counter += 1
-        if self._tick_counter % 5 == _TICK_PHASES.get(self.network_cls.network_type, 0):
-            for network in list(self.networks_pool):
-                if network not in self.networks_pool or not network.enabled:
-                    continue
-                self.on_network_tick(network)
+        tick_mod = self._tick_counter % 5
+        for network in list(self.networks_pool):
+            if network not in self.networks_pool or not network.enabled:
+                continue
+            phase = getattr(network, "_tick_phase", None)
+            if phase is None:
+                phase = self._phase_cursor % 5
+                self._phase_cursor += 1
+                network._tick_phase = phase
+            if phase != tick_mod:
+                continue
+            self.on_network_tick(network)

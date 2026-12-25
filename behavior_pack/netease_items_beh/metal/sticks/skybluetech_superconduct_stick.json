@@ -5,7 +5,8 @@
             "minecraft:tags": {
                 "tags": [
                     "common:superconduct_stick",
-                    "c:superconduct_stick"
+                    "c:superconduct_stick",
+                    "common:stick"
                 ]
             }
         },

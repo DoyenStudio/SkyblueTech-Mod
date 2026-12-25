@@ -5,7 +5,8 @@
             "minecraft:tags": {
                 "tags": [
                     "common:ultraheatinum_ingot",
-                    "c:ultraheatinum_ingot"
+                    "c:ultraheatinum_ingot",
+                    "common:ingot"
                 ]
             }
         },

@@ -5,7 +5,8 @@
             "minecraft:tags": {
                 "tags": [
                     "common:lead_ingot",
-                    "c:lead_ingot"
+                    "c:lead_ingot",
+                    "common:ingot"
                 ]
             }
         },

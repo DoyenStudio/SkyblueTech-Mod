@@ -4,7 +4,8 @@
         "components": {
             "minecraft:tags": {
                 "tags": [
-                    "common:bronze_stick"
+                    "common:bronze_stick",
+                    "common:stick"
                 ]
             }
         },

@@ -5,7 +5,8 @@
             "minecraft:tags": {
                 "tags": [
                     "common:alumite_ingot",
-                    "c:alumite_ingot"
+                    "c:alumite_ingot",
+                    "common:ingot"
                 ]
             }
         },

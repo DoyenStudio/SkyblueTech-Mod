@@ -5,7 +5,8 @@
             "minecraft:tags": {
                 "tags": [
                     "common:palladium_ingot",
-                    "c:palladium_ingot"
+                    "c:palladium_ingot",
+                    "common:ingot"
                 ]
             }
         },

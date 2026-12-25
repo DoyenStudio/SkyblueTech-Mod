@@ -5,7 +5,8 @@
             "minecraft:tags": {
                 "tags": [
                     "common:aluminum_plate",
-                    "c:aluminum_plate"
+                    "c:aluminum_plate",
+                    "common:plate"
                 ]
             }
         },

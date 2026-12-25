@@ -5,7 +5,8 @@
             "minecraft:tags": {
                 "tags": [
                     "common:platinum_stick",
-                    "c:platinum_stick"
+                    "c:platinum_stick",
+                    "common:stick"
                 ]
             }
         },

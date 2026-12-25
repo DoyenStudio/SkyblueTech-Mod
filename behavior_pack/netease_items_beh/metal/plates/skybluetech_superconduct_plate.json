@@ -5,7 +5,8 @@
             "minecraft:tags": {
                 "tags": [
                     "common:superconduct_plate",
-                    "c:superconduct_plate"
+                    "c:superconduct_plate",
+                    "common:plate"
                 ]
             }
         },

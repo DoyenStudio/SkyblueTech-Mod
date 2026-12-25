@@ -4,7 +4,8 @@
         "components": {
             "minecraft:tags": {
                 "tags": [
-                    "common:invar_ingot"
+                    "common:invar_ingot",
+                    "common:ingot"
                 ]
             }
         },

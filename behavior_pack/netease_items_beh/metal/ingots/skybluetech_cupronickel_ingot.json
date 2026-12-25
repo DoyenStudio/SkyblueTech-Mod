@@ -5,7 +5,8 @@
             "minecraft:tags": {
                 "tags": [
                     "common:cupronickel_ingot",
-                    "c:cupronickel_ingot"
+                    "c:cupronickel_ingot",
+                    "common:ingot"
                 ]
             }
         },

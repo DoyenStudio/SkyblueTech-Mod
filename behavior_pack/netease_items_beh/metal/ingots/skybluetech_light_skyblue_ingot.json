@@ -5,7 +5,8 @@
             "minecraft:tags": {
                 "tags": [
                     "common:light_skyblue_ingot",
-                    "c:light_skyblue_ingot"
+                    "c:light_skyblue_ingot",
+                    "common:ingot"
                 ]
             }
         },

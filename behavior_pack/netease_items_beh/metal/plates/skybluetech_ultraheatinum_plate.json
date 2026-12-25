@@ -5,7 +5,8 @@
             "minecraft:tags": {
                 "tags": [
                     "common:ultraheatinum_plate",
-                    "c:ultraheatinum_plate"
+                    "c:ultraheatinum_plate",
+                    "common:plate"
                 ]
             }
         },

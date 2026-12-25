@@ -5,7 +5,8 @@
             "minecraft:tags": {
                 "tags": [
                     "common:enhanced_alloy_plate",
-                    "c:enhanced_alloy_plate"
+                    "c:enhanced_alloy_plate",
+                    "common:plate"
                 ]
             }
         },

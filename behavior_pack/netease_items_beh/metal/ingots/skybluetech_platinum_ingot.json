@@ -5,7 +5,8 @@
             "minecraft:tags": {
                 "tags": [
                     "common:platinum_ingot",
-                    "c:platinum_ingot"
+                    "c:platinum_ingot",
+                    "common:ingot"
                 ]
             }
         },

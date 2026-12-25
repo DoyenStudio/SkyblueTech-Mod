@@ -5,7 +5,8 @@
             "minecraft:tags": {
                 "tags": [
                     "common:soldering_ingot",
-                    "c:soldering_ingot"
+                    "c:soldering_ingot",
+                    "common:ingot"
                 ]
             }
         },

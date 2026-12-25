@@ -5,7 +5,8 @@
             "minecraft:tags": {
                 "tags": [
                     "common:refined_iron_ingot",
-                    "c:refined_iron_ingot"
+                    "c:refined_iron_ingot",
+                    "common:ingot"
                 ]
             }
         },

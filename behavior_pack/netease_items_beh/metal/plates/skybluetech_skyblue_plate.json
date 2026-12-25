@@ -6,7 +6,8 @@
                 "tags": [
                     "common:skyblue_plate",
                     "c:skyblue_plate",
-                    "plates/skyblue"
+                    "plates/skyblue",
+                    "common:plate"
                 ]
             }
         },

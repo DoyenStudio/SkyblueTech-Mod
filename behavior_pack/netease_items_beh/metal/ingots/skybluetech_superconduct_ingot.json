@@ -5,7 +5,8 @@
             "minecraft:tags": {
                 "tags": [
                     "common:superconduct_ingot",
-                    "c:superconduct_ingot"
+                    "c:superconduct_ingot",
+                    "common:ingot"
                 ]
             }
         },

@@ -1,0 +1,10 @@
+{
+    "type": "item",
+    "identifier": "common:ingot",
+    "items": [
+        "minecraft:iron_ingot",
+        "minecraft:gold_ingot",
+        "minecraft:copper_ingot",
+        "minecraft:netherite_ingot"
+    ]
+}

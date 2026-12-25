@@ -5,7 +5,8 @@
             "minecraft:tags": {
                 "tags": [
                     "common:silver_stick",
-                    "c:silver_stick"
+                    "c:silver_stick",
+                    "common:stick"
                 ]
             }
         },

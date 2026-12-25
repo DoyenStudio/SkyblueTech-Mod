@@ -4,7 +4,8 @@
         "components": {
             "minecraft:tags": {
                 "tags": [
-                    "common:invar_stick"
+                    "common:invar_stick",
+                    "common:stick"
                 ]
             }
         },

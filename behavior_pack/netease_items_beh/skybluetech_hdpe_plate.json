@@ -5,7 +5,8 @@
             "minecraft:tags": {
                 "tags": [
                     "common:hdpe_plate",
-                    "c:hdpe_plate"
+                    "c:hdpe_plate",
+                    "common:plate"
                 ]
             }
         },

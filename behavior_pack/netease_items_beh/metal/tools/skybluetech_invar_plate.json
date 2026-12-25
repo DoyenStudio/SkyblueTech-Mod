@@ -4,7 +4,8 @@
         "components": {
             "minecraft:tags": {
                 "tags": [
-                    "common:invar_plate"
+                    "common:invar_plate",
+                    "common:plate"
                 ]
             }
         },

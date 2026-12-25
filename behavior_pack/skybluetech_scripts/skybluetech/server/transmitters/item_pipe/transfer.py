@@ -17,11 +17,14 @@ def _clear_inventory_cache(network, clear_endpoints=False, wake_all=False):
         current._cache_block_names.clear()
         current._cache_slotposes.clear()
         current._cache_slotitems.clear()
+        current._cache_slot_summary.clear()
         current._cache_chest_pairs.clear()
         if clear_endpoints:
             current._cache_endpoints.clear()
         if wake_all:
             current.wake_transfer()
+        else:
+            current._cache_version += 1
 
 
 def _unique_chests(network, access_points):

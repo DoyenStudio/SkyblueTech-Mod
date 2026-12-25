@@ -11,17 +11,20 @@ TRANSFER_SPEED_MAPPING = {
 
 class ItemPipeNetwork(BaseNetwork["ItemPipeAccessPoint"]):
     network_type = TransmitterType.ITEM_PIPE
+    _cache_version = 0
 
     def __init__(self, dim, group_inputs, group_outputs, nodes, transmitter_id):
         # type: (int, set[ItemPipeAccessPoint], set[ItemPipeAccessPoint], set[tuple[int, int, int]], str) -> None
         super(ItemPipeNetwork, self).__init__(
             dim, group_inputs, group_outputs, nodes, transmitter_id
         )
-        # 跨 tick 容器缓存, 由 onNetworkTick 使用, 容器内容变化时经事件失效
+        # 跨 tick 容器缓存, 由 onNetworkTick 与 PushItemToGenericContainer 共享, 容器内容变化时经事件失效
         self._cache_block_names = {}  # type: dict[tuple[int, int, int], str]
         self._cache_slotposes = {}  # type: dict[tuple[int, int, int], tuple[tuple[int, ...], tuple[int, ...]]]
         self._cache_slotitems = {}  # type: dict[tuple[int, int, int], dict[int, Item | None]]
+        self._cache_slot_summary = {}  # type: dict[tuple[int, int, int], object]
         self._cache_chest_pairs = {}  # type: dict[tuple[int, int, int], tuple[int, int, int] | None]
+        self._cache_version = 0
         # Radium 端口句柄缓存与空闲轮询退避状态（事件变化时立刻归零唤醒）
         self._cache_endpoints = {}
         self._idle_steps = 0
@@ -33,6 +36,7 @@ class ItemPipeNetwork(BaseNetwork["ItemPipeAccessPoint"]):
         # type: () -> None
         self._idle_steps = 0
         self._poll_countdown = 0
+        self._cache_version += 1
 
     def invalidate_sorted_access_points(self):
         # type: () -> None

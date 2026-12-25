@@ -1,7 +1,6 @@
 # coding=utf-8
 from skybluetech_scripts.tooldelta.define.item import Item
 
-from .basic.item_container import ItemContainer
 from ...common.define import flags
 from ...common.define.id_enum import Machinery, Upgraders
 from ...common.events.machinery.item_splitter import (
@@ -17,14 +16,27 @@ from ...common.machinery_def.splitter_settings import (
     LoadSplitterSettings,
     SaveSplitterSettings,
 )
+from .. import transferlib
 from ..transmitters.item_pipe.logic import (
-    PushItemToGenericContainer,
+    PushItemToNetworkAccessPoint,
+    _get_chest_pair,
 )
 from ..transmitters.item_pipe.logic import (
     logic_module as item_pipe_logic,
 )
 from .basic import GUIControl, OperationListener, UpgradeControl
 from .core import RegisterMachine
+
+# 有空槽被监听者动态否决或存在外部 Radium 端口时的阶梯兜底步数（每步 5t：5t -> 10t -> 20t -> 40t）
+_BLOCKED_RETRY_STEPS = (1, 2, 4, 8)
+
+
+def _item_dedup_key(item):
+    # type: (Item) -> tuple | None
+    "仅对无耐久、无附魔、无 userData 的普通堆叠物品生成同 tick 失败去重键。"
+    if item.durability or item.enchantData or item.modEnchantData or item.userData:
+        return None
+    return (item.newItemName, item.newAuxValue, item.customTips, item.extraId)
 
 
 @RegisterMachine
@@ -36,27 +48,136 @@ class ItemSplitter(OperationListener, UpgradeControl, GUIControl):
     allow_upgraders = frozenset({
         Upgraders.GENERIC_SPLIT,
     })
+    _cached_label_map = None
+    _cached_output_networks = ()
+    _routing_dirty = True
+    _blocked_versions = None
+    _blocked_needs_retry = False
+    _blocked_retry_step = 0
+    _blocked_retry_countdown = 0
 
     def __init__(self, dim, x, y, z, block_entity_data):
         super(ItemSplitter, self).__init__(dim, x, y, z, block_entity_data)
         self._cached_recorded_settings = None
+        self._cached_label_map = None  # type: dict[str, int] | None
+        self._cached_output_networks = ()
+        self._cached_label_targets = {}
+        self._routing_dirty = True
         self._sending_items = True
+        self._blocked_versions = None
+        self._blocked_needs_retry = False
+        self._blocked_retry_step = 0
+        self._blocked_retry_countdown = 0
         self.handler.SubscribeOnPeriodicTicking(self._item_splitter_on_ticking, 5, first_tick=1)
         self.handler.SubscribeOnSlotUpdate(self._item_splitter_on_slot_update)
+        self.handler.SubscribeOnInvalidateCaches(self._item_splitter_on_invalidate_caches)
+
+    def _wake_sending(self):
+        # type: () -> None
+        self._sending_items = True
+        self._blocked_versions = None
+        self._blocked_needs_retry = False
+        self._blocked_retry_step = 0
+        self._blocked_retry_countdown = 0
+
+    def _rebuild_routing(self):
+        # type: () -> None
+        cnode = item_pipe_logic.GetContainerNode(
+            self.dim, self.x, self.y, self.z, enable_cache=True
+        )
+        seen_nets = set()
+        networks = []
+        for net in cnode.get_outputs().values():
+            if net not in seen_nets:
+                seen_nets.add(net)
+                networks.append(net)
+        self._cached_output_networks = tuple(networks)
+
+        label_targets = {}
+        self_xyz = self.xyz
+        seen_chest_pairs_by_label = {}
+        for network in networks:
+            for ap in network.get_input_access_points():
+                target_pos = ap.target_pos
+                if target_pos == self_xyz:
+                    continue
+                ap_label = ap.get_label()
+                pair_pos = _get_chest_pair(network, target_pos)
+                if pair_pos is not None:
+                    pair_key = (
+                        (target_pos, pair_pos)
+                        if target_pos < pair_pos
+                        else (pair_pos, target_pos)
+                    )
+                    seen_pairs = seen_chest_pairs_by_label.setdefault(ap_label, set())
+                    if pair_key in seen_pairs:
+                        continue
+                    seen_pairs.add(pair_key)
+                label_targets.setdefault(ap_label, []).append((network, ap))
+        self._cached_label_targets = {
+            label: tuple(entries) for label, entries in label_targets.items()
+        }
+        self._routing_dirty = False
 
     def _item_splitter_on_ticking(self):
         if not self._sending_items:
             return
+        if self._routing_dirty:
+            self._rebuild_routing()
+        blocked_versions = self._blocked_versions
+        if blocked_versions is not None:
+            pool = item_pipe_logic.networks_pool
+            version_changed = False
+            for net, ver in blocked_versions:
+                if net not in pool:
+                    self._routing_dirty = True
+                    version_changed = True
+                    break
+                if net._cache_version != ver:
+                    version_changed = True
+                    break
+            if not version_changed:
+                if not self._blocked_needs_retry:
+                    return
+                if self._blocked_retry_countdown > 0:
+                    self._blocked_retry_countdown -= 1
+                    return
+                if self._blocked_retry_step < len(_BLOCKED_RETRY_STEPS) - 1:
+                    self._blocked_retry_step += 1
+                self._blocked_retry_countdown = _BLOCKED_RETRY_STEPS[self._blocked_retry_step]
+            else:
+                if self._routing_dirty:
+                    self._rebuild_routing()
+                self._blocked_versions = None
+                self._blocked_needs_retry = False
+                self._blocked_retry_step = 0
+                self._blocked_retry_countdown = 0
+
         has_item = False
         moved = False
+        any_rejected = False
+        failed_keys = None
         for slot in self.item_input_slots:
             item = self.GetSlotItem(slot)
-            if item is not None:
-                has_item = True
-            else:
+            if item is None:
                 continue
-            it = self.try_post_item_by_label(item)
+            has_item = True
+            matched_label = self.get_label_by_item(item.id)
+            dedup_key = _item_dedup_key(item)
+            if (
+                dedup_key is not None
+                and failed_keys is not None
+                and (matched_label, dedup_key) in failed_keys
+            ):
+                continue
+            it, had_rejected = self._try_post_item_for_label(item, matched_label)
+            if had_rejected:
+                any_rejected = True
             if it is not None and it.id == item.id and it.count == item.count:
+                if dedup_key is not None:
+                    if failed_keys is None:
+                        failed_keys = set()
+                    failed_keys.add((matched_label, dedup_key))
                 continue
             moved = True
             self.SetSlotItem(slot, it)
@@ -65,53 +186,81 @@ class ItemSplitter(OperationListener, UpgradeControl, GUIControl):
         self.UpdateDeactiveFlag(flags.DEACTIVE_FLAG_OUTPUT_FULL, has_item and not moved)
         if not has_item:
             self._sending_items = False
+            self._blocked_versions = None
+            self._blocked_needs_retry = False
+            self._blocked_retry_step = 0
+            self._blocked_retry_countdown = 0
+        elif not moved:
+            self._blocked_versions = tuple(
+                (net, net._cache_version) for net in self._cached_output_networks
+            )
+            # 仅在有空槽被动态否决或启用外部 Radium 传输时保留阶梯兜底重试；
+            # 否则等待管网缓存版本/拓扑/自身槽位/规则变化精准唤醒
+            needs_retry = any_rejected or transferlib.supports_items()
+            self._blocked_needs_retry = needs_retry
+            if needs_retry and self._blocked_retry_countdown <= 0:
+                self._blocked_retry_countdown = _BLOCKED_RETRY_STEPS[self._blocked_retry_step]
+        else:
+            self._blocked_versions = None
+            self._blocked_needs_retry = False
+            self._blocked_retry_step = 0
+            self._blocked_retry_countdown = 0
 
     def IsValidInput(self, slot, item):
         # type: (int, Item) -> bool
-        results = (
-            ItemContainer.IsValidInput(self, slot, item),
-            UpgradeControl.IsValidInput(self, slot, item),
-            self._item_splitter_is_valid_input(slot, item),
-        )
-        return all(results)
-
-    def _item_splitter_is_valid_input(self, slot, item):
-        # type: (int, Item) -> bool
-        if self.InUpgradeSlot(slot):
-            return UpgradeControl.IsValidInput(self, slot, item)
-        return True
+        return UpgradeControl.IsValidInput(self, slot, item)
 
     def _item_splitter_on_slot_update(self, slot):
-        if not self.InUpgradeSlot(slot):
-            self._sending_items = True
-        else:
-            return
+        # 无论输入槽还是升级槽变动，都立即唤醒分拣器
+        self._wake_sending()
+
+    def _item_splitter_on_invalidate_caches(self):
+        self._routing_dirty = True
+        self._wake_sending()
+
+    def _try_post_item_for_label(self, item, matched_label):
+        # type: (Item, int) -> tuple[Item | None, bool]
+        targets = self._cached_label_targets.get(matched_label)
+        if not targets:
+            return item, False
+        pool = item_pipe_logic.networks_pool
+        had_rejected = False
+        for network, ap in targets:
+            if network not in pool:
+                self._routing_dirty = True
+                continue
+            ret_item, rejected = PushItemToNetworkAccessPoint(network, ap, item)
+            if rejected:
+                had_rejected = True
+            if ret_item is None:
+                return None, had_rejected
+            item = ret_item
+        return item, had_rejected
 
     def try_post_item_by_label(self, item):
         # type: (Item) -> Item | None
+        if self._routing_dirty:
+            self._rebuild_routing()
         matched_label = self.get_label_by_item(item.id)
-        networks = (
-            item_pipe_logic
-            .GetContainerNode(self.dim, self.x, self.y, self.z, enable_cache=True)
-            .get_outputs()
-            .values()
-        )
-        for network in networks:
-            for ap in network.get_input_access_points():
-                ap_label = ap.get_label()
-                if ap_label == matched_label:
-                    ret_item = PushItemToGenericContainer(ap, item)
-                    if ret_item is None:
-                        return None
-                    else:
-                        item = ret_item
-        return item
+        rest, _ = self._try_post_item_for_label(item, matched_label)
+        return rest
+
+    def _get_label_map(self):
+        # type: () -> dict[str, int]
+        label_map = self._cached_label_map
+        if label_map is None:
+            label_map = {}
+            for label, item_id in self.record_settings:
+                if item_id not in label_map:
+                    label_map[item_id] = label
+            self._cached_label_map = label_map
+        return label_map
 
     def get_label_by_item(self, item_id):
         # type: (str) -> int
-        for label, _item_id in self.record_settings:
-            if item_id == _item_id:
-                return label
+        label = self._get_label_map().get(item_id)
+        if label is not None:
+            return label
         return 0 if self.HasUpgrader(Upgraders.GENERIC_SPLIT) else -1
 
     def on_add_setting(self):
@@ -166,6 +315,8 @@ class ItemSplitter(OperationListener, UpgradeControl, GUIControl):
         self.save_settings()
 
     def save_settings(self):
+        self._cached_label_map = None
+        self._wake_sending()
         self.bdata[K_RECORD_LABELS] = SaveSplitterSettings(self.record_settings)
 
 

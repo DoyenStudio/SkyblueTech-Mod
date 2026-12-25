@@ -58,6 +58,62 @@ _block_tags_cache = {}  # type: dict[str, set[str]]
 _BLOCKED_BLOCK_NAMES = frozenset((Machinery.SPECIALIZED_GROWTH_CHAMBER,))
 
 
+class _ContainerSlotSummary(object):
+    """容器空槽与未满可合并槽位摘要，供写入路径 O(1) 跳过满箱并直达候选槽。"""
+
+    __slots__ = ("size", "empty", "partial", "unknown")
+
+    def __init__(self, size):
+        # type: (int) -> None
+        self.size = size
+        self.empty = set()  # type: set[int]
+        self.partial = {}  # type: dict[tuple[str, int], set[int]]
+        self.unknown = set(py2_xrange(size))  # type: set[int]
+
+    def update(self, slot, old_item, new_item):
+        # type: (int, object, Item | None) -> None
+        self.unknown.discard(slot)
+        if old_item is not MISSING:
+            if old_item is None:
+                self.empty.discard(slot)
+            else:
+                old_key = (old_item.newItemName, old_item.newAuxValue)
+                bucket = self.partial.get(old_key)
+                if bucket is not None:
+                    bucket.discard(slot)
+                    if not bucket:
+                        del self.partial[old_key]
+        if new_item is None:
+            self.empty.add(slot)
+        elif (
+            not new_item.durability
+            and not new_item.enchantData
+            and not new_item.modEnchantData
+            and new_item.count < new_item.GetBasicInfo().maxStackSize
+        ):
+            key = (new_item.newItemName, new_item.newAuxValue)
+            bucket = self.partial.get(key)
+            if bucket is None:
+                self.partial[key] = {slot}
+            else:
+                bucket.add(slot)
+
+    def invalidate_slot(self, slot, old_item):
+        # type: (int, object) -> None
+        if old_item is not MISSING:
+            if old_item is None:
+                self.empty.discard(slot)
+            else:
+                old_key = (old_item.newItemName, old_item.newAuxValue)
+                bucket = self.partial.get(old_key)
+                if bucket is not None:
+                    bucket.discard(slot)
+                    if not bucket:
+                        del self.partial[old_key]
+        if 0 <= slot < self.size:
+            self.unknown.add(slot)
+
+
 def is_item_pipe(blockName):
     # type: (str) -> bool
     tags = _block_tags_cache.get(blockName)
@@ -217,9 +273,140 @@ def _push_item_to_container(dim, xyz, face, item, limit_count=None):
     return rest
 
 
+def _get_slot_summary(network, xyz, size):
+    # type: (ItemPipeNetwork, tuple[int, int, int], int) -> _ContainerSlotSummary
+    summary = network._cache_slot_summary.get(xyz)
+    if summary is not None and summary.size == size:
+        return summary
+    summary = _ContainerSlotSummary(size)
+    slotitems = network._cache_slotitems.get(xyz)
+    if slotitems:
+        for slot_pos, cached_item in slotitems.items():
+            if 0 <= slot_pos < size:
+                summary.update(slot_pos, MISSING, cached_item)
+    network._cache_slot_summary[xyz] = summary
+    return summary
+
+
+def PushItemToNetworkAccessPoint(network, ap, item, limit_count=None):
+    # type: (ItemPipeNetwork, ItemPipeAccessPoint, Item, int | None) -> tuple[Item | None, bool]
+    """
+    复用管网跨 tick 容器缓存与槽位摘要向接入点目标投递物品。
+
+    Returns:
+        tuple[Item | None, bool]: (剩余物品, 是否有可放槽位被机器或事件监听否决)
+    """
+    if item is None or item.count <= 0:
+        return None, False
+    if limit_count is not None and limit_count <= 0:
+        return item, False
+    dim = network.dim
+    xyz = ap.target_pos
+    blocked = logic_module.blocked_block_names
+    if blocked and _get_block_name(network, xyz) in blocked:
+        return item, False
+    all_slots = _get_container_slotposes(network, xyz)[0]
+    if not all_slots:
+        return item, False
+    input_machine = _get_loaded_item_container(dim, xyz)
+    if input_machine is not None:
+        slots = _filter_machine_slots_for_access(
+            dim, xyz, ap.access_facing, all_slots, True, input_machine
+        )
+        if not slots:
+            return item, False
+    else:
+        slots = all_slots
+
+    summary = _get_slot_summary(network, xyz, len(all_slots))
+    can_merge_item = not (
+        item.durability or item.enchantData or item.modEnchantData
+    )
+    item_key = (item.newItemName, item.newAuxValue)
+    fully_cached = not summary.unknown
+    if fully_cached:
+        empty = summary.empty
+        partial = summary.partial.get(item_key) if can_merge_item else None
+        if not empty and not partial:
+            return item, False
+        if empty and partial:
+            candidates = sorted(empty | partial)
+        elif empty:
+            candidates = sorted(empty)
+        else:
+            candidates = sorted(partial)
+        if input_machine is not None:
+            allowed = set(slots)
+            candidates = [s for s in candidates if s in allowed]
+            if not candidates:
+                return item, False
+    else:
+        candidates = slots
+
+    rest = item.copy()
+    if limit_count is not None:
+        rest.count = int(min(rest.count, limit_count))
+    overflow_count = item.count - rest.count
+    block_name = _get_block_name(network, xyz)
+    had_rejected = False
+    pending_writes = []  # type: list[tuple[int, Item, int]]
+    cache_ver = network._cache_version
+
+    for slot_pos in candidates:
+        if rest.count <= 0:
+            break
+        if not fully_cached and slot_pos not in summary.unknown:
+            partial_set = summary.partial.get(item_key) if can_merge_item else None
+            if slot_pos not in summary.empty and (
+                partial_set is None or slot_pos not in partial_set
+            ):
+                continue
+        orig_item = _get_container_item(network, xyz, slot_pos)
+        move_count = _calc_move_count(rest, orig_item)
+        if move_count <= 0:
+            continue
+        piece = rest.copy()
+        piece.count = move_count
+        if input_machine is not None and not input_machine.IsValidInput(slot_pos, piece):
+            had_rejected = True
+            continue
+        if not _broadcast_push_in(dim, xyz, slot_pos, piece, block_name):
+            had_rejected = True
+            continue
+        if network._cache_version != cache_ver:
+            # 广播期间外部监听修改了管网容器，停止继续基于旧快照规划写入
+            break
+        if orig_item is not None:
+            write_item = orig_item.copy()
+            write_item.count += move_count
+        else:
+            write_item = piece
+        pending_writes.append((slot_pos, write_item, move_count))
+        rest.count -= move_count
+
+    if pending_writes:
+        failed_count = 0
+        for slot_pos, write_item, move_count in pending_writes:
+            if _set_slot_item(dim, xyz, slot_pos, write_item):
+                _invalidate_container(network, xyz, slot=slot_pos)
+            else:
+                failed_count += move_count
+        if failed_count:
+            rest.count += failed_count
+
+    if rest.count <= 0 and overflow_count <= 0:
+        return None, had_rejected
+    rest.count += overflow_count
+    return rest, had_rejected
+
+
 def PushItemToGenericContainer(ap, item, limit_count=None):
     # type: (ItemPipeAccessPoint, Item, int | None) -> Item | None
     "把物品投入接入点所对的容器, 返回剩余物品。"
+    network = ap.get_bounded_network()
+    if network is not None and network in logic_module.networks_pool:
+        rest, _ = PushItemToNetworkAccessPoint(network, ap, item, limit_count)
+        return rest
     return PushItemToGenericContainerEasy(
         ap.dim, ap.target_pos, ap.access_facing, item, limit_count
     )
@@ -432,6 +619,9 @@ def _get_container_item(network, xyz, slot):
     if res is not None and (res.count <= 0 or res.id in ("", "minecraft:air")):
         res = None
     cache[slot] = res
+    summary = network._cache_slot_summary.get(xyz)
+    if summary is not None and 0 <= slot < summary.size:
+        summary.update(slot, MISSING, res)
     return res
 
 
@@ -539,8 +729,8 @@ def _get_chest_pair(network, xyz):
     return pair
 
 
-def _invalidate_container(network, xyz, invalidate_structure=False):
-    # type: (ItemPipeNetwork, tuple[int, int, int], bool) -> None
+def _invalidate_container(network, xyz, invalidate_structure=False, slot=None):
+    # type: (ItemPipeNetwork, tuple[int, int, int], bool, int | None) -> None
     "容器内容/方块变化后使该容器的缓存失效, 下次 tick 重新读取"
     network.wake_transfer()
     if invalidate_structure:
@@ -549,17 +739,28 @@ def _invalidate_container(network, xyz, invalidate_structure=False):
         network._cache_block_names.pop(xyz, None)
         network._cache_slotposes.pop(xyz, None)
         network._cache_slotitems.pop(xyz, None)
+        network._cache_slot_summary.pop(xyz, None)
         if old_pair is not MISSING and old_pair is not None and old_pair != xyz:
             network._cache_chest_pairs.pop(old_pair, None)
             network._cache_block_names.pop(old_pair, None)
             network._cache_slotposes.pop(old_pair, None)
             network._cache_slotitems.pop(old_pair, None)
+            network._cache_slot_summary.pop(old_pair, None)
         return
-    # 大箱子两个半箱共享同一个容器视图, 内容变化时同步失效另一半的槽位物品缓存
+    # 大箱子两个半箱共享同一个容器视图, 且事件槽号按半箱上报, 内容变化时整箱失效另一半与自身
     pair_pos = _get_chest_pair(network, xyz)
+    if pair_pos is None and slot is not None:
+        slotitems = network._cache_slotitems.get(xyz)
+        old_item = slotitems.pop(slot, MISSING) if slotitems is not None else MISSING
+        summary = network._cache_slot_summary.get(xyz)
+        if summary is not None:
+            summary.invalidate_slot(slot, old_item)
+        return
     network._cache_slotitems.pop(xyz, None)
+    network._cache_slot_summary.pop(xyz, None)
     if pair_pos is not None and pair_pos != xyz:
         network._cache_slotitems.pop(pair_pos, None)
+        network._cache_slot_summary.pop(pair_pos, None)
 
 
 logic_module = LogicModule(
@@ -575,8 +776,8 @@ logic_module = LogicModule(
 logic_module.transfer_capability = "radium:item"
 
 
-def _invalidate_pos_networks(dim, pos, invalidated_networks, invalidate_structure=False):
-    # type: (int, tuple[int, int, int], set[ItemPipeNetwork], bool) -> tuple[int, int, int] | None
+def _invalidate_pos_networks(dim, pos, invalidated_networks, invalidate_structure=False, slot=None):
+    # type: (int, tuple[int, int, int], set[ItemPipeNetwork], bool, int | None) -> tuple[int, int, int] | None
     cnode = logic_module.container_nodes_pool.get((dim, pos))
     if cnode is None:
         return None
@@ -585,25 +786,29 @@ def _invalidate_pos_networks(dim, pos, invalidated_networks, invalidate_structur
         if network is not None and network not in invalidated_networks:
             if not invalidate_structure and found_pair is None:
                 found_pair = _get_chest_pair(network, pos)
-            _invalidate_container(network, pos, invalidate_structure=invalidate_structure)
+            _invalidate_container(
+                network, pos, invalidate_structure=invalidate_structure, slot=slot
+            )
             invalidated_networks.add(network)
     for network in cnode.outputs.values():
         if network is not None and network not in invalidated_networks:
             if not invalidate_structure and found_pair is None:
                 found_pair = _get_chest_pair(network, pos)
-            _invalidate_container(network, pos, invalidate_structure=invalidate_structure)
+            _invalidate_container(
+                network, pos, invalidate_structure=invalidate_structure, slot=slot
+            )
             invalidated_networks.add(network)
     return found_pair
 
 
-def InvalidateContainerCaches(dim, pos):
-    # type: (int, tuple[int, int, int]) -> None
+def InvalidateContainerCaches(dim, pos, slot=None):
+    # type: (int, tuple[int, int, int], int | None) -> None
     "使连接到该容器及其配对半箱的物品管网络缓存失效。"
     pos = (pos[0], pos[1], pos[2])
     invalidated_networks = set()  # type: set[ItemPipeNetwork]
     cnode = logic_module.container_nodes_pool.get((dim, pos))
     if cnode is not None:
-        pair_pos = _invalidate_pos_networks(dim, pos, invalidated_networks)
+        pair_pos = _invalidate_pos_networks(dim, pos, invalidated_networks, slot=slot)
         if pair_pos is not None and pair_pos != pos:
             _invalidate_pos_networks(dim, pair_pos, invalidated_networks)
         return
@@ -661,7 +866,7 @@ def onContainerItemChanged(event):
     pos = event.pos
     if pos is None:
         return
-    InvalidateContainerCaches(event.dimensionId, pos)
+    InvalidateContainerCaches(event.dimensionId, pos, slot=event.slot)
 
 
 @EntityPlaceBlockAfterServerEvent.Listen()

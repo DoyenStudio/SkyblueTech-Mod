@@ -3,7 +3,6 @@ from skybluetech_scripts.tooldelta.srv import (
     GetBlockEntityDataComp,
     GetBlockInfoComp,
     GetBlockStateComp,
-    GetChunkSourceComp,
 )
 from collections import deque
 from weakref import WeakValueDictionary
@@ -697,72 +696,6 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
         tmp_set = set()
         self.GetContainerNode(dim, x, y, z, tmp_set, enable_cache=False)
 
-    def refresh_transmitter_connections(self, dim, x, y, z, block_name=None):
-        # type: (int, int, int, int, str | None) -> None
-        """
-        按当前邻居方块清理管线方块上已经失效的连接状态。
-
-        连接只在放置 / 拆除方块时建立, 这里只清不补: 尚未建立过的连接和玩家
-        手动切断过的连接都不会被自动接回来 (管线连接一旦误写就无法自愈)。
-        区块边缘加载顺序不稳定时, 邻区块方块可能晚一点才可读取, 因此只处理
-        所在区块已加载完成的邻居。
-        """
-        chunk_source_comp = GetChunkSourceComp()
-        block_info_comp = GetBlockInfoComp()
-        block_state_comp = GetBlockStateComp()
-        if not chunk_source_comp.CheckChunkState(dim, (x, y, z)):
-            return
-        if block_name is None:
-            block_name = (block_info_comp.GetBlockNew(
-                (x, y, z),
-                dim,
-            ) or {}).get("name")
-        if block_name is None or not self.transmitter_check_func(block_name):
-            return
-        states = {}  # type: dict[str, bool]
-        current_states = block_state_comp.GetBlockStates((x, y, z), dim) or {}
-        for dx, dy, dz in NEIGHBOR_BLOCKS_ENUM:
-            facing_key = (
-                "skybluetech:connection_" + FACING_EN[DXYZ_FACING[(dx, dy, dz)]]
-            )
-            if not current_states.get(facing_key, False):
-                # 这一面本来就没有连接记录, 不在此处补连
-                continue
-            neighbor_pos = (x + dx, y + dy, z + dz)
-            if not chunk_source_comp.CheckChunkState(dim, neighbor_pos):
-                continue
-            neighbor_name = (block_info_comp.GetBlockNew(
-                neighbor_pos,
-                dim,
-            ) or {}).get("name")
-            if neighbor_name is not None and self.can_connect(
-                dim, block_name, (x, y, z), neighbor_name, neighbor_pos
-            ):
-                continue
-            # 邻居方块已不存在或不再可连接, 清除这一面的连接记录
-            states[facing_key] = False
-        if states:
-            _block_states = block_state_comp.GetBlockStates((x, y, z), dim)
-            if _block_states is not None:
-                _block_states.update(states)
-                block_state_comp.SetBlockStates((x, y, z), _block_states, dim)
-
-    def refresh_nearby_transmitter_connections(self, dim, x, y, z, checked=None):
-        # type: (int, int, int, int, set[PosData] | None) -> None
-        block_info_comp = GetBlockInfoComp()
-        for dx, dy, dz in NEIGHBOR_BLOCKS_ENUM:
-            tx, ty, tz = x + dx, y + dy, z + dz
-            if checked is not None:
-                if (tx, ty, tz) in checked:
-                    continue
-                checked.add((tx, ty, tz))
-            block_name = (block_info_comp.GetBlockNew(
-                (tx, ty, tz),
-                dim,
-            ) or {}).get("name")
-            if block_name is not None and self.transmitter_check_func(block_name):
-                self.refresh_transmitter_connections(dim, tx, ty, tz, block_name)
-
     def refresh_machine_socket(self, dim, machine_pos, neighbor_pos):
         # type: (int, tuple[int, int, int], tuple[int, int, int]) -> bool
         """
@@ -881,17 +814,11 @@ class LogicModule(Generic[_NT, _APT], EventListenerService):
             pos = (entry["posX"], entry["posY"], entry["posZ"])
             name = entry["blockName"]
             if self.transmitter_check_func(name):
+                # 加载时沿用已保存的连接臂状态，仅电线需要发现新增的外部能源端口。
                 self.discover_energy_faces(dim, pos)
-                self.refresh_transmitter_connections(dim, pos[0], pos[1], pos[2], name)
                 transmitters.append(pos)
             if self.transmittable_block_check_func(name, dim, pos):
                 containers.append(pos)
-
-        # 整批连接状态先清理完再搜索。相邻机器常共用同一条管线，
-        # 区块内的每个邻居只检查一次，避免顺序不同产生过期接入点。
-        checked = set(transmitters)
-        for x, y, z in transmitters + containers:
-            self.refresh_nearby_transmitter_connections(dim, x, y, z, checked)
 
         rebuilt_nodes = set()  # type: set[PosData]
         for pos in transmitters:
